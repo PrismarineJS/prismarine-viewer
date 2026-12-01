@@ -66,7 +66,7 @@ class WorldRenderer {
           geometry.setAttribute('color', new THREE.BufferAttribute(data.geometry.colors, 3))
           geometry.setAttribute('uv', new THREE.BufferAttribute(data.geometry.uvs, 2))
           geometry.setAttribute('animation', new THREE.BufferAttribute(data.geometry.animations, 3))
-          geometry.setIndex(data.geometry.indices)
+          geometry.setIndex(new THREE.BufferAttribute(data.geometry.indices, 1))
 
           mesh = new THREE.Mesh(geometry, this.material)
           mesh.position.set(data.geometry.sx, data.geometry.sy, data.geometry.sz)

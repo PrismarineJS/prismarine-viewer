@@ -12,7 +12,7 @@ if (!global.self) {
 
 const { Vec3 } = require('vec3')
 const { World } = require('./world')
-const { getSectionGeometry } = require('./models')
+const { getSectionGeometry, geometryTransferables } = require('./models')
 
 let blocksStates = null
 let world = null
@@ -77,8 +77,7 @@ setInterval(() => {
     if (chunk && chunk.sections[(y - (chunk.minY ?? 0)) / 16]) {
       delete dirtySections[key]
       const geometry = getSectionGeometry(x, y, z, world, blocksStates)
-      const transferable = [geometry.positions.buffer, geometry.normals.buffer, geometry.colors.buffer, geometry.uvs.buffer, geometry.animations.buffer]
-      postMessage({ type: 'geometry', key, geometry }, transferable)
+      postMessage({ type: 'geometry', key, geometry }, geometryTransferables(geometry))
     }
     postMessage({ type: 'sectionFinished', key })
   }

@@ -1,6 +1,6 @@
 /* eslint-env jest */
 const { Vec3 } = require('vec3')
-const { getSectionGeometry } = require('../viewer/lib/models')
+const { getSectionGeometry, geometryTransferables } = require('../viewer/lib/models')
 
 // A minimal resolved cube model (textures already atlas-resolved to {u,v,su,sv}), no cullface so it needs no neighbours.
 function cubeModel () {
@@ -50,5 +50,28 @@ describe('getModelVariants air-name matching', () => {
     for (const name of ['air', 'cave_air', 'void_air']) {
       expect(getSectionGeometry(0, 0, 0, worldWith(name), blocksStates).positions.length).toBe(0)
     }
+  })
+})
+
+describe('section geometry indices', () => {
+  test('indices are a transferable Uint16Array with an in-range triangle list', () => {
+    const geo = getSectionGeometry(0, 0, 0, worldWith('oak_stairs'), blocksStates)
+    expect(geo.indices).toBeInstanceOf(Uint16Array)
+    expect(geo.indices.length).toBeGreaterThan(0)
+    expect(geo.indices.length % 3).toBe(0)
+    const vertexCount = geo.positions.length / 3
+    for (const index of geo.indices) expect(index).toBeLessThan(vertexCount)
+
+    const transferables = geometryTransferables(geo)
+    expect(transferables).toHaveLength(6)
+    expect(transferables).toContain(geo.indices.buffer)
+  })
+
+  test('indices become Uint32Array when the section exceeds 65535 vertices', () => {
+    const fullWorld = { getBlock: (pos) => fakeBlock('stone', new Vec3(pos.x, pos.y, pos.z)) }
+    const fullBlocksStates = { stone: { variants: { normal: { model: cubeModel() } } } }
+    const geo = getSectionGeometry(0, 0, 0, fullWorld, fullBlocksStates)
+    expect(geo.positions.length / 3).toBeGreaterThan(65535)
+    expect(geo.indices).toBeInstanceOf(Uint32Array)
   })
 })
