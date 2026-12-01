@@ -453,8 +453,13 @@ function getSectionGeometry (sx, sy, sz, world, blocksStates) {
   attr.colors = new Float32Array(attr.colors)
   attr.uvs = new Float32Array(attr.uvs)
   attr.animations = new Float32Array(attr.animations)
+  attr.indices = new (attr.positions.length / 3 > 65535 ? Uint32Array : Uint16Array)(attr.indices)
 
   return attr
+}
+
+function geometryTransferables (geometry) {
+  return [geometry.positions.buffer, geometry.normals.buffer, geometry.colors.buffer, geometry.uvs.buffer, geometry.animations.buffer, geometry.indices.buffer]
 }
 
 function parseProperties (properties) {
@@ -513,4 +518,4 @@ function getModelVariants (block, blockStates) {
   return []
 }
 
-module.exports = { getSectionGeometry }
+module.exports = { getSectionGeometry, geometryTransferables }

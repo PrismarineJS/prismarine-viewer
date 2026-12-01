@@ -38,7 +38,7 @@ function sectionGeometry (sx, sy, sz) {
     colors: new Float32Array(3),
     uvs: new Float32Array(2),
     animations: new Float32Array(3),
-    indices: [0, 0, 0],
+    indices: new Uint16Array([0, 0, 0]),
     sx,
     sy,
     sz
@@ -107,5 +107,18 @@ describe('WorldRenderer with a delayed world bounds load', () => {
     const ys = worker.messages.filter(m => m.type === 'dirty' && m.x === 0 && m.z === 0).map(m => m.y)
     expect(Math.min(...ys)).toBe(-64)
     expect(Math.max(...ys)).toBe(304)
+  })
+
+  test('typed indices are attached as a BufferAttribute index', async () => {
+    renderer.setVersion('1.16.4')
+    renderer.addColumn(0, 0, {})
+    mockBounds.pending[0](BOUNDS)
+    await flush()
+
+    const geometry = sectionGeometry(0, 0, 0)
+    worker.onmessage({ data: { type: 'geometry', key: '0,0,0', geometry } })
+    const mesh = renderer.sectionMeshs['0,0,0']
+    expect(mesh.geometry.index).toBeInstanceOf(THREE.BufferAttribute)
+    expect(mesh.geometry.index.array).toBe(geometry.indices)
   })
 })
