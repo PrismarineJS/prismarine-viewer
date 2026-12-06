@@ -140,7 +140,16 @@ class Entities {
   update (entity) {
     if (entity.name === 'item') this.items[entity.id] = { name: entity.name, width: entity.width, height: entity.height }
     if (this.items[entity.id]) entity = { ...this.items[entity.id], ...entity }
-    if (entity.delete) delete this.items[entity.id]
+    if (entity.delete) {
+      delete this.items[entity.id]
+      const e = this.entities[entity.id]
+      if (e) {
+        this.scene.remove(e)
+        dispose3(e)
+        delete this.entities[entity.id]
+      }
+      return
+    }
 
     // A dropped item's stack arrives after its spawn and can change; its mesh is that stack's model.
     const known = this.entities[entity.id]
@@ -161,12 +170,6 @@ class Entities {
 
     const e = this.entities[entity.id]
 
-    if (entity.delete) {
-      this.scene.remove(e)
-      dispose3(e)
-      delete this.entities[entity.id]
-    }
-
     if (entity.pos) {
       new TWEEN.Tween(e.position).to({ x: entity.pos.x, y: entity.pos.y, z: entity.pos.z }, 50).start()
     }
@@ -174,7 +177,7 @@ class Entities {
       if (entity.riding !== undefined) e.walk.riding = entity.riding
       if (entity.hurt) e.walk.speed = 1.5
     }
-    if (entity.yaw) {
+    if (entity.yaw !== undefined) {
       const da = (entity.yaw - e.rotation.y) % (Math.PI * 2)
       const dy = 2 * da % (Math.PI * 2) - da
       new TWEEN.Tween(e.rotation).to({ y: e.rotation.y + dy }, 50).start()
