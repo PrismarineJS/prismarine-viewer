@@ -1,4 +1,5 @@
 const THREE = require('three')
+const { potTexture } = require('./potTexture')
 const { makeLayer } = require('./layerMesh')
 const pi = Math.PI
 const yaw = { south: 0, west: pi / 2, north: pi, east: -pi / 2 }
@@ -107,8 +108,8 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
     model.rotation.y = pi - yaw[props.facing]
     const base = layer('pot_base', material('entity/decorated_pot/decorated_pot_base'))
     const sides = layer('pot_sides', part => {
-      const sherd = nbt.sherds?.[['back', 'left', 'right', 'front'].indexOf(part)]?.match(/^(?:minecraft:)?([a-z_]+)_pottery_sherd$/)
-      return material('entity/decorated_pot/' + (sherd ? sherd[1] + '_pottery_pattern' : 'decorated_pot_side'))
+      const stack = nbt.sherds?.[part]
+      return material('entity/decorated_pot/' + potTexture(stack, layers.pot_sides.decorations))
     })
     base.position.set(-8, 0, -8)
     sides.position.copy(base.position)

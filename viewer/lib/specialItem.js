@@ -1,4 +1,5 @@
 const THREE = require('three')
+const { potTexture } = require('./special/potTexture')
 const { makeLayer } = require('./special/layerMesh')
 const { short } = require('./itemRules')
 
@@ -93,7 +94,7 @@ async function specialItem (spec, c, assets, material) {
       const sides = {}
       for (const side of ['back', 'left', 'right', 'front']) {
         const item = c.pot_decorations?.[side]
-        const name = item?.endsWith('_pottery_sherd') ? item.replace(/_sherd$/, '_pattern') : 'decorated_pot_side'
+        const name = potTexture(item, layers.pot_sides.decorations)
         sides[side] = await mat('decorated_pot/' + name)
       }
       add('pot_sides', side => sides[side])

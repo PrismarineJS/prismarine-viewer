@@ -36,6 +36,17 @@ function blockLayers (zip) {
       result[key] = layer.width ? layer : { width: 64, height: 64, root: layer.root }
     } catch (error) { throw Error('Cannot build ' + key + ': ' + error.message, { cause: error }) }
   }
+  const patterns = {}
+  for (const entry of zip.getEntries()) {
+    const id = /^data\/minecraft\/decorated_pot_pattern\/(.+)\.json$/.exec(entry.entryName)
+    if (id) patterns[id[1]] = JSON.parse(entry.getData()).asset_id
+  }
+  const items = {}
+  for (const item of require('minecraft-data')('26.4').itemsArray) {
+    const pattern = item.components?.['minecraft:provides_pottery_pattern']
+    if (pattern) items[item.name] = pattern
+  }
+  result.pot_sides.decorations = { patterns, items }
   return result
 }
 module.exports = { blockLayers }

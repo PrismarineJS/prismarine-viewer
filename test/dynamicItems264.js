@@ -114,6 +114,24 @@ test('the wire slot component patch selects the official model', async () => {
   assert.ok(mesh[0].maps[0][0].endsWith('items/light_06.png'))
 })
 
+test('wire pot decorations preserve the named item stacks and their pattern patches', async () => {
+  const registry = require('minecraft-data')('26.4')
+  const patterns = registry.loginPacket.dimensionCodec['minecraft:decorated_pot_pattern'].entries
+  const patternId = patterns.findIndex(p => p.key === 'minecraft:flow')
+  const faces = {
+    back: { itemId: registry.itemsByName.angler_pottery_sherd.id },
+    front: { itemId: registry.itemsByName.brick.id, components: [{ type: 'provides_pottery_pattern', data: patternId }] },
+    left: { itemId: registry.itemsByName.blade_pottery_sherd.id, removeComponents: [{ type: 'provides_pottery_pattern' }] }
+  }
+  const stack = describeStack(registry, { itemCount: 1, itemId: registry.itemsByName.decorated_pot.id, components: [{ type: 'pot_decorations', data: faces }] })
+  const model = createItemVisual(Promise.resolve(assets))
+  await model.updateItem(stack, { display: 'fixed' })
+  for (const [side, pattern] of Object.entries({ back: 'angler_pottery_pattern', front: 'flow_pottery_pattern', left: 'decorated_pot_side', right: 'decorated_pot_side' })) {
+    assert.ok(model.getObjectByName(side).children[0].material.map.name.endsWith('/' + pattern + '.png'), side)
+  }
+  model.dispose()
+})
+
 test('Mineflayer hand and entity metadata update the rendered meshes', async () => {
   const { EventEmitter } = require('node:events')
   const { Vec3 } = require('vec3')

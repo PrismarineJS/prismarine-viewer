@@ -23,11 +23,16 @@ function texture (file, cb) {
   assert.ok(fs.existsSync(path.join(__dirname, '../public', file)), file)
   cb(new THREE.Texture({ height: file.includes('/wind') ? 704 : 64 }))
 }
+const sherds = { back: 'angler', left: 'archer', right: 'arms_up', front: 'blade' }
 for (const [index, name] of original.entries()) {
   const pos = new Vec3(index % 12 + 2, 4, Math.floor(index / 12) + 3)
   chunk.setBlockStateId(pos, data.blocksByName[name].defaultState)
   if (name === 'moving_piston') chunk.setBlockEntity(pos, nbt.comp({ blockState: nbt.comp({ Name: nbt.string('minecraft:stone') }), extending: nbt.byte(1), progress: nbt.float(0) }))
-  if (name === 'decorated_pot') chunk.setBlockEntity(pos, nbt.comp({ sherds: nbt.list(nbt.string(['minecraft:angler_pottery_sherd', 'minecraft:brick', 'minecraft:flow_pottery_sherd', 'minecraft:friend_pottery_sherd'])) }))
+  if (name === 'decorated_pot') {
+    const faces = Object.fromEntries(Object.entries(sherds).map(([side, sherd]) =>
+      [side, nbt.comp({ id: nbt.string('minecraft:' + sherd + '_pottery_sherd') })]))
+    chunk.setBlockEntity(pos, nbt.comp({ sherds: nbt.comp(faces) }))
+  }
   if (name === 'red_banner') chunk.setBlockEntity(pos, nbt.comp({ patterns: nbt.list(nbt.comp([{ pattern: nbt.string('minecraft:stripe_top'), color: nbt.string('blue') }])) }))
 }
 world.addColumn(0, 0, chunk.toJson())
@@ -47,7 +52,14 @@ for (const e of specialBlocks) {
   assert.ok(vertices > 0, e.name)
   if (e.name === 'red_banner') assert.ok(maps.includes('entity/banner/stripe_top'))
   if (e.name === 'decorated_pot') {
-    for (const tex of ['angler_pottery_pattern', 'decorated_pot_side', 'flow_pottery_pattern', 'friend_pottery_pattern']) assert.ok(maps.includes('entity/decorated_pot/' + tex))
+    for (const [side, sherd] of Object.entries(sherds)) {
+      assert.equal(root.getObjectByName(side).children[0].material.name, 'entity/decorated_pot/' + sherd + '_pottery_pattern')
+    }
+    const patched = obj({ ...e, nbt: { sherds: { back: { id: 'minecraft:brick', components: { 'minecraft:provides_pottery_pattern': 'minecraft:flow' } }, left: { id: 'minecraft:angler_pottery_sherd', components: { '!minecraft:provides_pottery_pattern': {} } }, front: 'minecraft:blade_pottery_sherd' } } })
+    for (const [side, texture] of Object.entries({ back: 'flow_pottery_pattern', left: 'decorated_pot_side', right: 'decorated_pot_side', front: 'blade_pottery_pattern' })) {
+      assert.equal(patched.getObjectByName(side).children[0].material.name, 'entity/decorated_pot/' + texture)
+    }
+    patched.dispose()
     root.action(e.name, 0, 0)
     root.update(2)
     assert.notEqual(root.children[0].rotation.x, 0)

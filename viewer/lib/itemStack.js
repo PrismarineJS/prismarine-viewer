@@ -28,6 +28,21 @@ function describeStack (registry, slot) {
   const props = component('block_state')
   const lodestone = component('lodestone_tracker')?.globalPosition
   const decorations = component('pot_decorations')
+  function potFace (stack) {
+    if (stack?.itemId == null) return stack
+    const face = { id: itemName(stack) }
+    const key = 'provides_pottery_pattern'
+    const override = stack.components?.find(c => short(c.type) === key)
+    if (override) {
+      const id = 'minecraft:decorated_pot_pattern'
+      const entries = registry.serverRegistryEntries?.[id] || registry.loginPacket?.dimensionCodec?.[id]?.entries
+      const entry = entries?.[override.data]
+      const asset = entry?.value?.value?.asset_id?.value ?? entry?.value?.asset_id
+      face.components = { ['minecraft:' + key]: asset ? { asset_id: asset } : entry?.key }
+    }
+    if (stack.removeComponents?.some(c => short(c.type ?? c) === key)) face.components = { ['!minecraft:' + key]: {} }
+    return face
+  }
   const skin = component('profile')
   let skinUrl
   if (skin?.properties) {
@@ -48,7 +63,7 @@ function describeStack (registry, slot) {
       block_state: Array.isArray(props?.properties) ? Object.fromEntries(props.properties.map(p => [p.name, p.value])) : props,
       charged_projectiles: component('charged_projectiles')?.projectiles?.map(itemName),
       lodestone_tracker: lodestone ? { dimension: lodestone.dimensionName, ...lodestone.location } : component('lodestone_tracker'),
-      pot_decorations: decorations && Object.fromEntries(Object.entries(decorations).map(([side, i]) => [side, itemName(i)])),
+      pot_decorations: decorations && Object.fromEntries(Object.entries(decorations).map(([side, stack]) => [side, potFace(stack)])),
       base_color: dyeNames[component('base_color')] ?? component('base_color'),
       banner_patterns: component('banner_patterns')?.layers?.map(({ pattern, colorId }) => ({
         pattern: short(holder('banner_pattern', pattern, 'patternId', 'assetId')), color: dyeNames[colorId]
