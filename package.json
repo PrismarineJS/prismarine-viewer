@@ -29,7 +29,7 @@
     "express": "^4.17.1",
     "java-class-tools": "1.3.2",
     "minecraft-assets": "1.19.0",
-    "minecraft-data": "https://codeload.github.com/VolmitSoftware/node-minecraft-data/tar.gz/a2639c7e2c939e9bbc9a8371a6a1cda747831fb5",
+    "minecraft-data": "https://codeload.github.com/VolmitSoftware/node-minecraft-data/tar.gz/e8c58c85d54b281bf0d93a18a27b38bf659a9d5f",
     "pngjs": "7.0.0",
     "prismarine-block": "^1.7.3",
     "prismarine-chunk": "https://codeload.github.com/VolmitSoftware/prismarine-chunk/tar.gz/1396cfd968654dc932b7eaf0a496787075862f0b",

@@ -99,6 +99,8 @@ class Viewer {
       this.removeColumn(x, z)
     })
 
+    emitter.on('specialBlockAction', event => this.world.blockAction(event))
+
     emitter.on('blockUpdate', ({ pos, stateId }) => {
       this.setBlockStateId(new Vec3(pos.x, pos.y, pos.z), stateId)
     })
@@ -116,7 +118,7 @@ class Viewer {
 
   update () {
     TWEEN.update()
-    this.world.update()
+    this.world.update(this.camera)
     this.entities.animate()
   }
 

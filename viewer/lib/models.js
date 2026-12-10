@@ -1,3 +1,4 @@
+const { placement } = require('./special/sectionBlocks')
 const { Vec3 } = require('vec3')
 
 const minecraftData = require('minecraft-data')
@@ -372,11 +373,73 @@ function renderElement (world, cursor, element, doAO, attr, globalMatrix, global
   }
 }
 
+function renderBlock (block, world, cursor, blocksStates, biome, attr) {
+  if (block.variant === undefined) {
+    block.variant = getModelVariants(block, blocksStates)
+  }
+
+  for (const variant of block.variant) {
+    if (!variant || !variant.model) continue
+
+    if (block.name === 'water' || block.name === 'bubble_column') {
+      renderLiquid(world, cursor, variant.model.textures.particle, block.type, biome, true, attr)
+    } else if (block.name === 'lava') {
+      renderLiquid(world, cursor, variant.model.textures.particle, block.type, biome, false, attr)
+    } else {
+      let globalMatrix = null
+      let globalShift = null
+
+      for (const axis of ['x', 'y', 'z']) {
+        if (axis in variant) {
+          if (!globalMatrix) globalMatrix = buildRotationMatrix(axis, -variant[axis])
+          else globalMatrix = matmulmat3(globalMatrix, buildRotationMatrix(axis, -variant[axis]))
+        }
+      }
+
+      if (globalMatrix) {
+        globalShift = [8, 8, 8]
+        globalShift = vecsub3(globalShift, matmul3(globalMatrix, globalShift))
+      }
+
+      for (const element of variant.model.elements) {
+        renderElement(world, cursor, element, variant.model.ao, attr, globalMatrix, globalShift, block, biome)
+      }
+    }
+  }
+}
+
+function attachMovingBlock (entry, world, pos, states, biome) {
+  const source = entry.nbt.blockState
+  if (!source?.Name) return
+  const name = source.Name.replace(/^minecraft:/, '')
+  if (!states[name] || name === 'moving_piston') return
+  const Block = world.getBlock(pos).constructor
+  const props = source.Properties || {}
+  const moved = Block.fromProperties(name, props, 0)
+  const mockWorld = Object.create(world)
+  // A moving face can be visible before the block reaches its destination.
+  mockWorld.getBlock = at => ({ position: at, transparent: true, isCube: false, type: -1, getProperties: () => ({}) })
+  function geometry (block) {
+    const attr = { positions: [], normals: [], colors: [], uvs: [], animations: [], indices: [] }
+    renderBlock(block, mockWorld, pos, states, biome, attr)
+    const offset = [(pos.x & 15) - 8, (pos.y & 15) - 8, (pos.z & 15) - 8]
+    attr.positions = attr.positions.map((value, i) => value - offset[i % 3])
+    return attr
+  }
+  if (entry.nbt.source && !entry.nbt.extending && (name === 'piston' || name === 'sticky_piston')) {
+    entry.base = geometry(Block.fromProperties(name, { ...props, extended: true }, 0))
+    entry.moved = geometry(Block.fromProperties('piston_head', { facing: props.facing || entry.props.facing, type: name === 'sticky_piston' ? 'sticky' : 'normal', short: entry.nbt.progress >= 0.5 }, 0))
+  } else if (states[name].specialRenderer) {
+    entry.movedPlacement = { kind: states[name].specialRenderer, name, x: 0, y: 0, z: 0, props: moved.getProperties(), nbt: {} }
+  } else entry.moved = geometry(moved)
+}
+
 function getSectionGeometry (sx, sy, sz, world, blocksStates) {
   const attr = {
     sx: sx + 8,
     sy: sy + 8,
     sz: sz + 8,
+    specialBlocks: [],
     positions: [],
     normals: [],
     colors: [],
@@ -396,38 +459,12 @@ function getSectionGeometry (sx, sy, sz, world, blocksStates) {
       for (cursor.x = sx; cursor.x < sx + 16; cursor.x++) {
         const block = world.getBlock(cursor)
         const biome = block.biome.name
-        if (block.variant === undefined) {
-          block.variant = getModelVariants(block, blocksStates)
-        }
-
-        for (const variant of block.variant) {
-          if (!variant || !variant.model) continue
-
-          if (block.name === 'water' || block.name === 'bubble_column') {
-            renderLiquid(world, cursor, variant.model.textures.particle, block.type, biome, true, attr)
-          } else if (block.name === 'lava') {
-            renderLiquid(world, cursor, variant.model.textures.particle, block.type, biome, false, attr)
-          } else {
-            let globalMatrix = null
-            let globalShift = null
-
-            for (const axis of ['x', 'y', 'z']) {
-              if (axis in variant) {
-                if (!globalMatrix) globalMatrix = buildRotationMatrix(axis, -variant[axis])
-                else globalMatrix = matmulmat3(globalMatrix, buildRotationMatrix(axis, -variant[axis]))
-              }
-            }
-
-            if (globalMatrix) {
-              globalShift = [8, 8, 8]
-              globalShift = vecsub3(globalShift, matmul3(globalMatrix, globalShift))
-            }
-
-            for (const element of variant.model.elements) {
-              renderElement(world, cursor, element, variant.model.ao, attr, globalMatrix, globalShift, block, biome)
-            }
-          }
-        }
+        const kind = blocksStates[block.name]?.specialRenderer
+        if (kind) {
+          const item = placement(world, cursor, block, kind)
+          if (kind === 'moving_piston') attachMovingBlock(item, world, cursor, blocksStates, biome)
+          attr.specialBlocks.push(item)
+        } else renderBlock(block, world, cursor, blocksStates, biome, attr)
       }
     }
   }

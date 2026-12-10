@@ -63,6 +63,7 @@ class WorldView extends EventEmitter {
     this.emitter = emitter || this
 
     this.listeners = {}
+    this.blockActionListeners = {}
     this.emitter.on('mouseClick', async (click) => {
       const ori = new Vec3(click.origin.x, click.origin.y, click.origin.z)
       const dir = new Vec3(click.direction.x, click.direction.y, click.direction.z)
@@ -114,6 +115,12 @@ class WorldView extends EventEmitter {
       login: function () {
         worldView.setWorld(bot.world)
       },
+      blockEntityData: function (block) {
+        if (bot.version !== '26.4' || !block) return
+        const pos = block.position
+        const origin = new Vec3(pos.x & ~15, 0, pos.z & ~15)
+        if (worldView.loadedChunks[origin.x + ',' + origin.z]) worldView.loadChunk(origin)
+      },
       blockUpdate: function (oldBlock, newBlock) {
         const stateId = newBlock.stateId ? newBlock.stateId : ((newBlock.type << 4) | newBlock.metadata)
         worldView.emitter.emit('blockUpdate', { pos: oldBlock.position, stateId })
@@ -124,6 +131,16 @@ class WorldView extends EventEmitter {
       bot.on(evt, listener)
     }
 
+    if (bot.version === '26.4' && bot._client) {
+      const listener = packet => {
+        const name = bot.registry.blocks[packet.blockId]?.name
+        if (packet.byte1 === 1 && (name === 'decorated_pot' || name === 'end_gateway')) {
+          this.emitter.emit('specialBlockAction', { pos: packet.location, name, value: packet.byte2 })
+        }
+      }
+      bot._client.on('block_action', listener)
+      this.blockActionListeners[bot.username] = listener
+    }
     for (const id in bot.entities) {
       const e = bot.entities[id]
       if (e && e !== bot.entity) {
@@ -135,6 +152,10 @@ class WorldView extends EventEmitter {
   removeListenersFromBot (bot) {
     for (const [evt, listener] of Object.entries(this.listeners[bot.username])) {
       bot.removeListener(evt, listener)
+    }
+    if (this.blockActionListeners[bot.username]) {
+      bot._client.removeListener('block_action', this.blockActionListeners[bot.username])
+      delete this.blockActionListeners[bot.username]
     }
     delete this.listeners[bot.username]
   }

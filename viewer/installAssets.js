@@ -71,7 +71,8 @@ function officialAssets (bytes, directory) {
   const sprites = new Set()
   const visualDefinitions = {}
   const biomes = {}
-  for (const entry of new Zip(bytes).getEntries()) {
+  const zip = new Zip(bytes)
+  for (const entry of zip.getEntries()) {
     const biome = /^data\/minecraft\/worldgen\/biome\/(.+)\.json$/.exec(entry.entryName)
     if (biome) biomes[biome[1]] = JSON.parse(entry.getData())
     const match = /^assets\/minecraft\/(blockstates|models|items|textures|atlases|particles|equipment)\/(.+)\.(json|png|png\.mcmeta)$/.exec(entry.entryName)
@@ -88,6 +89,8 @@ function officialAssets (bytes, directory) {
       target[name] = JSON.parse(entry.getData())
     }
   }
+  writeJSON(path.join(directory, 'specialBlockModels.json'), require('./lib/special/blockLayers').blockLayers(zip))
+  writeJSON(path.join(directory, 'portalShader.json'), require('./lib/special/portalShader').portalShader(zip))
   writeJSON(path.join(directory, 'biomeColors.json'), require('./lib/biomeColors').biomeColors(directory, biomes))
   const registry = require('minecraft-data')('26.4')
   const coverage = { clientSha1: sha1, blocks: registry.blocksArray.length, items: registry.itemsArray.length, entities: registry.entitiesArray.length, itemsWithoutSprite: [], entitiesWithoutGeometry: [], blocksWithoutElements: [] }
@@ -158,14 +161,20 @@ function generate (version, stage, assets) {
   finalAtlas.json.textures['minecraft:missingno'] = finalAtlas.json.textures.missing_texture
   const states = prepareBlocksStates(assets, finalAtlas)
   if (assets.coverage) {
+    assets.coverage.blocksWithSpecialRenderer = []
     for (const [name, state] of Object.entries(states)) {
+      const kind = require('./lib/special/blockKinds').blockKind(name)
+      if (kind) {
+        state.specialRenderer = kind
+        assets.coverage.blocksWithSpecialRenderer.push(name)
+      }
       const variants = [...Object.values(state.variants || {}), ...(state.multipart || []).map(part => part.apply)].flat()
       if (variants.every(v => !v.model.elements.length)) assets.coverage.blocksWithoutElements.push(name)
     }
     const invisible = ['air', 'barrier', 'cave_air', 'light', 'structure_void', 'void_air']
     const special = ['water', 'lava', 'bubble_column']
     assets.coverage.intentionallyInvisibleBlocks = invisible
-    assets.coverage.blocksWithoutVisibleGeometry = assets.coverage.blocksWithoutElements.filter(id => !invisible.includes(id) && !special.includes(id))
+    assets.coverage.blocksWithoutVisibleGeometry = assets.coverage.blocksWithoutElements.filter(id => !invisible.includes(id) && !special.includes(id) && !states[id].specialRenderer)
     assets.coverage.intentionallyInvisibleEntities = ['interaction', 'marker']
     assets.coverage.effectsWithoutRenderer = ['area_effect_cloud', 'lightning_bolt']
     assets.coverage.visibleEntitiesWithoutGeometry = assets.coverage.entitiesWithoutGeometry.filter(id =>

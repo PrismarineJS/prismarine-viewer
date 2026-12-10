@@ -3,6 +3,7 @@ const THREE = require('three')
 const Vec3 = require('vec3').Vec3
 const { loadTexture, loadJSON } = globalThis.isElectron ? require('./utils.electron.js') : require('./utils')
 const { EventEmitter } = require('events')
+const { makeBlockMesh } = require('./special/blockMesh')
 const { dispose3 } = require('./dispose')
 
 function mod (x, n) {
@@ -70,6 +71,13 @@ class WorldRenderer {
 
           mesh = new THREE.Mesh(geometry, this.material)
           mesh.position.set(data.geometry.sx, data.geometry.sy, data.geometry.sz)
+          for (const entry of data.geometry.specialBlocks || []) {
+            const child = makeBlockMesh(entry, this.blockLayers, this.portalShader, this.material, loadTexture)
+            child.name = [entry.x, entry.y, entry.z].join(',')
+            child.position.set(entry.x, entry.y, entry.z).sub(mesh.position)
+            mesh.add(child)
+          }
+          mesh.dispose = () => { for (const child of mesh.children) child.dispose() }
           this.sectionMeshs[data.key] = mesh
           this.scene.add(mesh)
         } else if (data.type === 'sectionFinished') {
@@ -86,6 +94,7 @@ class WorldRenderer {
     this.active = false
     for (const mesh of Object.values(this.sectionMeshs)) {
       this.scene.remove(mesh)
+      dispose3(mesh)
     }
     this.sectionMeshs = {}
     for (const worker of this.workers) {
@@ -140,16 +149,30 @@ class WorldRenderer {
       ? new Promise(resolve => loadJSON('textures/26.4/biomeColors.json', resolve))
       : undefined
     const version = this.version
-    Promise.all([loadBlockStates(), colors]).then(([blockStates, biomeColors]) => {
+    const specialData = file => this.assetsVersion === '26.4'
+      ? new Promise(resolve => loadJSON('textures/26.4/' + file + '.json', resolve))
+      : undefined
+    Promise.all([loadBlockStates(), colors, specialData('specialBlockModels'), specialData('portalShader')]).then(([blockStates, biomeColors, layers, shader]) => {
       if (this.version !== version) return
+      this.blockLayers = layers
+      this.portalShader = shader
       for (const worker of this.workers) {
         worker.postMessage({ type: 'blockStates', json: blockStates, biomeColors })
       }
     })
   }
 
-  update () {
+  update (camera) {
     this.uniforms.time.value = performance.now() / 50
+    for (const section of Object.values(this.sectionMeshs)) {
+      for (const child of section.children) child.update(this.uniforms.time.value, camera)
+    }
+  }
+
+  blockAction ({ pos, name, value }) {
+    const section = this.sectionMeshs[[pos.x & ~15, pos.y & ~15, pos.z & ~15].join(',')]
+    const block = section?.getObjectByName([pos.x, pos.y, pos.z].join(','))
+    block?.action?.(name, value, performance.now() / 50)
   }
 
   addColumn (x, z, chunk) {
@@ -203,6 +226,17 @@ class WorldRenderer {
       worker.postMessage({ type: 'blockUpdate', pos, stateId })
     }
     this.setSectionDirty(pos)
+    if (this.assetsVersion === '26.4') {
+      const neighbors = value => [0, ...((value & 15) < 2 ? [-16] : (value & 15) > 13 ? [16] : [])]
+      for (const dx of neighbors(pos.x)) {
+        for (const dy of neighbors(pos.y)) {
+          for (const dz of neighbors(pos.z)) {
+            if (dx || dy || dz) this.setSectionDirty(pos.offset(dx, dy, dz))
+          }
+        }
+      }
+      return
+    }
     if ((pos.x & 15) === 0) this.setSectionDirty(pos.offset(-16, 0, 0))
     if ((pos.x & 15) === 15) this.setSectionDirty(pos.offset(16, 0, 0))
     if ((pos.y & 15) === 0) this.setSectionDirty(pos.offset(0, -16, 0))
