@@ -1,4 +1,5 @@
 const THREE = require('three')
+const { supportsItem } = require('./itemStack')
 const TWEEN = require('@tweenjs/tween.js')
 
 const Entity = require('./entity/Entity')
@@ -9,7 +10,7 @@ const { createCanvas } = require('./canvas')
 
 function getEntityMesh (entity, scene, version) {
   // A dropped item is its own item's model, and the stack only arrives after the spawn.
-  if (entity.itemName) return getItemMesh(entity.itemName, version, () => missingModel(entity))
+  if (entity.itemName) return getItemMesh(entity.itemName, version, () => missingModel(entity), entity.itemStack, entity.itemContext)
   if (entity.name === 'item' || (version === '26.4' && ['interaction', 'marker', 'area_effect_cloud'].includes(entity.name))) return null
   if (entity.name) {
     try {
@@ -147,7 +148,8 @@ class Entities {
 
     // A dropped item's stack arrives after its spawn and can change; its mesh is that stack's model.
     const known = this.entities[entity.id]
-    if (known && ((entity.itemName !== undefined && known.itemName !== entity.itemName) || (entity.cushionColor && known.cushionColor !== entity.cushionColor) || (entity.frostbiteBaby !== undefined && entity.frostbiteBaby !== known.frostbiteBaby))) {
+    const changedRenderer = this.version === '26.4' && entity.itemStack && !!known?.updateItem !== !!supportsItem(entity.itemStack)
+    if (known && (changedRenderer || (entity.itemName !== undefined && known.itemName !== entity.itemName) || (entity.cushionColor && known.cushionColor !== entity.cushionColor) || (entity.frostbiteBaby !== undefined && entity.frostbiteBaby !== known.frostbiteBaby))) {
       this.scene.remove(known)
       dispose3(known)
       delete this.entities[entity.id]
@@ -165,6 +167,8 @@ class Entities {
     }
 
     const e = this.entities[entity.id]
+
+    if (known === e && entity.itemStack && e.updateItem) e.updateItem(entity.itemStack, entity.itemContext)
 
     if (entity.delete) {
       this.scene.remove(e)

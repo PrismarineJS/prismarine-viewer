@@ -91,6 +91,7 @@ function officialAssets (bytes, directory) {
   }
   writeJSON(path.join(directory, 'specialBlockModels.json'), require('./lib/special/blockLayers').blockLayers(zip))
   writeJSON(path.join(directory, 'portalShader.json'), require('./lib/special/portalShader').portalShader(zip))
+  require('./lib/itemPalettes').writeItemPalettes(directory, visualDefinitions.atlases.items)
   writeJSON(path.join(directory, 'biomeColors.json'), require('./lib/biomeColors').biomeColors(directory, biomes))
   const registry = require('minecraft-data')('26.4')
   const coverage = { clientSha1: sha1, blocks: registry.blocksArray.length, items: registry.itemsArray.length, entities: registry.entitiesArray.length, itemsWithoutSprite: [], entitiesWithoutGeometry: [], blocksWithoutElements: [] }

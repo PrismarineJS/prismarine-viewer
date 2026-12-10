@@ -1,6 +1,7 @@
 const { spiral, ViewRect, chunkPos } = require('./simpleUtils')
 const { Vec3 } = require('vec3')
 const EventEmitter = require('events')
+const { describeStack, supportsItem, itemContext } = require('./itemStack')
 
 // Skin and cape texture URLs of a player entity (textures.minecraft.net on
 // online-mode servers); nothing for other entities or players without skin data
@@ -34,18 +35,23 @@ function cushionColor (registry, entity) {
 }
 
 // A dropped item's stack lives in the entity's metadata, keyed by the raw metadata index.
-function droppedItemName (registry, entity) {
-  if (entity.name !== 'item' || !entity.metadata) return undefined
-  const keys = registry.entitiesByName?.item?.metadataKeys
+function droppedItem (bot, entity) {
+  if (entity.name !== 'item' || !entity.metadata) return {}
+  const keys = bot.registry.entitiesByName?.item?.metadataKeys
   const slots = keys ? [entity.metadata[keys.indexOf('item')]] : Object.values(entity.metadata)
   for (const slot of slots) {
-    if (!slot || typeof slot !== 'object') continue
-    if (slot.present === false || slot.itemCount === 0) continue
-    const id = slot.itemId ?? slot.blockId
-    if (id === undefined || id < 0) continue
-    return registry.items[id]?.name
+    if (!slot || slot.present === false || slot.itemCount === 0) continue
+    const itemName = bot.registry.items[slot.itemId ?? slot.blockId]?.name
+    if (!itemName) continue
+    if (bot.version !== '26.4') return { itemName }
+    const itemStack = describeStack(bot.registry, slot)
+    return { itemName, itemStack, itemContext: isNeedle(modelName(itemStack)) ? itemContext(bot, entity) : {} }
   }
+  return {}
 }
+
+const modelName = stack => (stack?.components?.item_model || stack?.name || '').replace(/^minecraft:/, '')
+const isNeedle = name => ['clock', 'compass', 'recovery_compass'].includes(name)
 
 class WorldView extends EventEmitter {
   constructor (world, viewDistance, position = new Vec3(0, 0, 0), emitter = null) {
@@ -75,18 +81,29 @@ class WorldView extends EventEmitter {
 
   listenToBot (bot) {
     const worldView = this
+    const needles = new Map()
+    const bobbers = new Set()
+    const trackedItem = entity => {
+      const item = droppedItem(bot, entity)
+      if (bot.version === '26.4') {
+        if (entity.name === 'fishing_bobber' && entity.objectData === bot.entity.id) bobbers.add(entity.id)
+        if (isNeedle(modelName(item.itemStack))) needles.set(entity.id, entity)
+        else needles.delete(entity.id)
+      }
+      return item
+    }
     this.listeners[bot.username] = {
       // 'move': botPosition,
       entitySpawn: function (e) {
         if (e === bot.entity) return
-        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
+        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
       },
       entityUpdate: function (e) {
         if (e.name === 'frostbite') worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, frostbiteBaby: frostbiteBaby(bot.registry, e) })
         const color = cushionColor(bot.registry, e)
         if (color) worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, cushionColor: color })
-        const itemName = droppedItemName(bot.registry, e)
-        if (itemName !== undefined) worldView.emitter.emit('entity', { id: e.id, pos: e.position, itemName })
+        const item = trackedItem(e)
+        if (item.itemName !== undefined) worldView.emitter.emit('entity', { id: e.id, pos: e.position, ...item })
       },
       entityMoved: function (e) {
         worldView.emitter.emit('entity', { id: e.id, pos: e.position, pitch: e.pitch, yaw: e.yaw })
@@ -101,6 +118,8 @@ class WorldView extends EventEmitter {
         worldView.emitter.emit('entity', { id: e.id, hurt: true })
       },
       entityGone: function (e) {
+        needles.delete(e.id)
+        bobbers.delete(e.id)
         worldView.emitter.emit('entity', { id: e.id, delete: true })
       },
       chunkColumnLoad: function (pos) {
@@ -127,6 +146,47 @@ class WorldView extends EventEmitter {
       }
     }
 
+    if (bot.version === '26.4') {
+      const hands = this.listeners[bot.username]
+      let lastHeld
+      let heldSince
+      let wasUsing = false
+      let ticks = 0
+      const refresh = () => {
+        const held = describeStack(bot.registry, bot.heldItem)
+        const using = !!bot.usingHeldItem
+        if (using && !wasUsing) heldSince = ticks
+        wasUsing = using
+        const name = modelName(held)
+        const display = bot.settings?.mainHand === 'left' ? 'firstperson_lefthand' : 'firstperson_righthand'
+        const context = isNeedle(name) ? itemContext(bot, bot.entity) : {}
+        context.display = display
+        context.using = using
+        if (using) {
+          context.useTicks = ticks - heldSince
+          context.useRemaining = (name === 'brush' ? 200 : 72000) - context.useTicks
+          if (name === 'crossbow') {
+            const level = bot.heldItem?.enchants?.find(e => e.name === 'quick_charge')?.lvl || 0
+            context.chargeDuration = Math.max(1, 25 - 5 * level)
+          }
+        }
+        if (name === 'fishing_rod') context.cast = bobbers.size > 0
+        const packet = supportsItem(held) ? { stack: held, context } : { stack: null }
+        const key = JSON.stringify(packet)
+        if (key !== lastHeld) this.emitter.emit('heldItemModel', packet)
+        lastHeld = key
+      }
+      hands.heldItemChanged = refresh
+      hands.physicsTick = () => {
+        ticks++
+        refresh()
+        for (const entity of needles.values()) {
+          this.emitter.emit('entity', { id: entity.id, ...droppedItem(bot, entity) })
+        }
+      }
+      refresh()
+    }
+
     for (const [evt, listener] of Object.entries(this.listeners[bot.username])) {
       bot.on(evt, listener)
     }
@@ -144,7 +204,7 @@ class WorldView extends EventEmitter {
     for (const id in bot.entities) {
       const e = bot.entities[id]
       if (e && e !== bot.entity) {
-        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
+        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
       }
     }
   }
