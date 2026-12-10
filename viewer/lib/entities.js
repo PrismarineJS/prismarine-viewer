@@ -5,7 +5,7 @@ const Entity = require('./entity/Entity')
 const { getItemMesh, animateItem } = require('./entity/Item')
 const { dispose3 } = require('./dispose')
 
-const { createCanvas } = require('canvas')
+const { createCanvas } = require('./canvas')
 
 function getEntityMesh (entity, scene, version) {
   // A dropped item is its own item's model, and the stack only arrives after the spawn.
@@ -14,10 +14,11 @@ function getEntityMesh (entity, scene, version) {
   if (entity.name) {
     try {
       const textures = {}
+      if (entity.cushionColor && entity.name === 'cushion') textures.cushion = entity.cushionColor
       if (entity.skin) textures.default = entity.skin
       if (entity.cape) textures.cape = entity.cape
       const model = entity.name === 'player' && entity.skinModel === 'slim' ? 'player_slim' : entity.name
-      const e = new Entity('1.16.4', model, scene, textures)
+      const e = new Entity(version === '26.4' ? version : '1.16.4', model, scene, textures)
 
       if (entity.username !== undefined) {
         const canvas = createCanvas(500, 100)
@@ -62,7 +63,7 @@ function missingModel (entity) {
   return cube
 }
 
-const zombieArmMobs = new Set(['zombie', 'husk', 'drowned', 'zombie_villager', 'zombified_piglin'])
+const zombieArmMobs = new Set(['zombie', 'frostbite', 'husk', 'drowned', 'zombie_villager', 'zombified_piglin'])
 
 // Vanilla rotations are in a y-down model space; this model is y-up, so x and z angles are negated
 function animateWalk (mesh, ticks) {
@@ -144,7 +145,7 @@ class Entities {
 
     // A dropped item's stack arrives after its spawn and can change; its mesh is that stack's model.
     const known = this.entities[entity.id]
-    if (known && entity.itemName !== undefined && known.itemName !== entity.itemName) {
+    if (known && ((entity.itemName !== undefined && known.itemName !== entity.itemName) || (entity.cushionColor && known.cushionColor !== entity.cushionColor))) {
       this.scene.remove(known)
       dispose3(known)
       delete this.entities[entity.id]
@@ -154,6 +155,7 @@ class Entities {
       const mesh = getEntityMesh(entity, this.scene, this.version)
       if (!mesh) return
       mesh.itemName = entity.itemName
+      mesh.cushionColor = entity.cushionColor
       this.entities[entity.id] = mesh
       this.scene.add(mesh)
       if (entity.pos) mesh.position.set(entity.pos.x, entity.pos.y, entity.pos.z)

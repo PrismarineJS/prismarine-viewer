@@ -13,13 +13,21 @@ Web based viewer for servers and bots
 
 [<img src="https://prismarinejs.github.io/prismarine-viewer/test_1.18.1.png" alt="viewer" width="300">](https://prismarinejs.github.io/prismarine-viewer/)
 
-Supports versions 1.8.8, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2, 1.14.4, 1.15.2, 1.16.1, 1.16.4, 1.17.1, 1.18.1, 1.19, 1.20.1, 1.21.1, 1.21.4. Other versions of the same major (e.g. 1.21.8) render with the textures and models of the closest supported one.
+Supports versions 1.8.8, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2, 1.14.4, 1.15.2, 1.16.1, 1.16.4, 1.17.1, 1.18.1, 1.19, 1.20.1, 1.21.1, 1.21.4, 26.1 and 26.4. Other versions of the same major (e.g. 1.21.8) render with the textures and models of the closest supported one.
 
 ## Install
 
 ```bash
 npm install prismarine-viewer
 ```
+
+## Multiplexor 26.4 fork
+
+Install the fork using its commit tarball. It includes the browser entry point and meshing worker. During npm postinstall, Node builds the atlas and resolves block models for each supported version. The 17 earlier versions use the published `minecraft-assets@1.19.0` package. Version 26.4 uses the official release client with SHA-1 `4c2bf9e253762186ec9d85a4583ace96caa2a82e`. The installer checks the digest on every read. It stores downloaded bytes under `prismarine-viewer/` in the npm cache, then falls back to the XDG or home cache when npm supplies no cache directory. For offline setup, set `PRISMARINE_VIEWER_CLIENT_JAR` to a local copy of that release. If your installer disables lifecycle scripts, run `node node_modules/prismarine-viewer/viewer/installAssets.js` after installation. Use Node 22 or newer.
+
+Serve `public/` through `setupRoutes(app, prefix)` from `prismarine-viewer/lib/common`. The browser requests its assets from this directory. Vanilla player skin requests use the same server's texture proxy. Rebuild the browser code with `npm run bundle`. To validate a generated installation, run `node viewer/verifyAssets.js` from the package directory. An optional argument names Mojang's generated reports directory and checks every numeric block state, its properties, and item and entity IDs.
+
+The versioned texture directory contains the original item definitions, raw model and blockstate indices, all packaged client textures, and `coverage.json`. That report lists each entity without viewer geometry, each block whose Java model supplies no elements, and each item that uses a dynamic or special model. Water and lava use the viewer's liquid mesher. Invisible utility blocks and Java block-entity renderers can both have empty block models. Sign text, block-entity animations, equipment, biome-specific mob variants and dynamic item overrides require rendering logic beyond the texture files. Dropped items use a representative sprite or textured cube. Mob meshes use the viewer's default pose and textures. The 26.4 cushion supports its dye color. Sulfur cubes use the adult mesh.
 
 ## Example
 

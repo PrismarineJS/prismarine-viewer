@@ -8,8 +8,9 @@
     "test": "npm run test",
     "pretest": "npm run lint",
     "lint": "standard",
-    "prepare": "node viewer/prerender.js && webpack",
-    "fix": "standard --fix"
+    "fix": "standard --fix",
+    "postinstall": "node viewer/installAssets.js",
+    "bundle": "webpack"
   },
   "author": "PrismarineJS",
   "license": "MIT",
@@ -25,15 +26,18 @@
     "@tweenjs/tween.js": "^23.1.1",
     "compression": "^1.7.4",
     "express": "^4.17.1",
-    "minecraft-data": "^3.0.0",
+    "minecraft-data": "https://codeload.github.com/VolmitSoftware/node-minecraft-data/tar.gz/b6ab2dddf0fcbf14599fc61ff3036fcf64dcc78a",
     "prismarine-block": "^1.7.3",
-    "prismarine-chunk": "^1.22.0",
+    "prismarine-chunk": "https://codeload.github.com/VolmitSoftware/prismarine-chunk/tar.gz/1396cfd968654dc932b7eaf0a496787075862f0b",
     "prismarine-world": "^3.3.1",
     "socket.io": "^4.0.0",
     "socket.io-client": "^4.0.0",
     "three": "0.128.0",
     "three.meshline": "^1.3.0",
-    "vec3": "^0.1.7"
+    "vec3": "^0.1.7",
+    "minecraft-assets": "1.19.0",
+    "pngjs": "7.0.0",
+    "adm-zip": "0.5.16"
   },
   "devDependencies": {
     "assert": "^2.0.0",
@@ -42,7 +46,6 @@
     "fs-extra": "^11.0.0",
     "jest": "^29.7.0",
     "jest-puppeteer": "^11.0.0",
-    "minecraft-assets": "^1.19.0",
     "minecraft-wrap": "^1.3.0",
     "minecrafthawkeye": "^1.2.5",
     "mineflayer": "^4.0.0",
@@ -55,5 +58,9 @@
     "standard": "^17.1.0",
     "webpack": "^5.10.2",
     "webpack-cli": "^6.0.1"
+  },
+  "overrides": {
+    "minecraft-data": "$minecraft-data",
+    "prismarine-chunk": "$prismarine-chunk"
   }
 }

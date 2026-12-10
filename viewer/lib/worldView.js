@@ -20,6 +20,14 @@ function defaultSkinModel (uuid) {
   return odd ? 'slim' : undefined
 }
 
+const dyeColors = 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split(' ')
+
+function cushionColor (registry, entity) {
+  if (entity.name !== 'cushion') return undefined
+  const index = registry.entitiesByName.cushion?.metadataKeys.indexOf('color')
+  return dyeColors[entity.metadata?.[index]]
+}
+
 // A dropped item's stack lives in the entity's metadata, keyed by the raw metadata index.
 function droppedItemName (registry, entity) {
   if (entity.name !== 'item' || !entity.metadata) return undefined
@@ -65,9 +73,11 @@ class WorldView extends EventEmitter {
       // 'move': botPosition,
       entitySpawn: function (e) {
         if (e === bot.entity) return
-        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), ...playerSkin(bot, e) })
+        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), ...playerSkin(bot, e) })
       },
       entityUpdate: function (e) {
+        const color = cushionColor(bot.registry, e)
+        if (color) worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, cushionColor: color })
         const itemName = droppedItemName(bot.registry, e)
         if (itemName !== undefined) worldView.emitter.emit('entity', { id: e.id, pos: e.position, itemName })
       },
@@ -111,7 +121,7 @@ class WorldView extends EventEmitter {
     for (const id in bot.entities) {
       const e = bot.entities[id]
       if (e && e !== bot.entity) {
-        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), ...playerSkin(bot, e) })
+        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), ...playerSkin(bot, e) })
       }
     }
   }

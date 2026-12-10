@@ -1,10 +1,13 @@
 const { Vec3 } = require('vec3')
 
-const tints = require('minecraft-data')('1.16.2').tints
+const minecraftData = require('minecraft-data')
 
-for (const key of Object.keys(tints)) {
-  tints[key] = prepareTints(tints[key])
+function palette (version) {
+  return Object.fromEntries(Object.entries(minecraftData(version).tints).map(([kind, data]) => [kind, prepareTints(data)]))
 }
+
+const legacyTints = palette('1.16.2')
+const tints264 = palette('26.4')
 
 function prepareTints (tints) {
   const map = new Map()
@@ -137,7 +140,7 @@ function renderLiquid (world, cursor, texture, type, biome, water, attr) {
       let m = 1 // Fake lighting to improve lisibility
       if (Math.abs(dir[0]) > 0) m = 0.6
       else if (Math.abs(dir[2]) > 0) m = 0.8
-      tint = tints.water[biome]
+      tint = (world.version === '26.4' ? tints264 : legacyTints).water[biome]
       tint = [tint[0] * m, tint[1] * m, tint[2] * m]
     }
 
@@ -230,6 +233,7 @@ function buildRotationMatrix (axis, degree) {
 }
 
 function renderElement (world, cursor, element, doAO, attr, globalMatrix, globalShift, block, biome) {
+  const tints = world.version === '26.4' ? tints264 : legacyTints
   const cullIfIdentical = block.name.indexOf('glass') >= 0
 
   for (const face in element.faces) {
@@ -285,10 +289,14 @@ function renderElement (world, cursor, element, doAO, attr, globalMatrix, global
     let localShift = null
 
     if (element.rotation) {
-      localMatrix = buildRotationMatrix(
-        element.rotation.axis,
-        element.rotation.angle
-      )
+      if (element.rotation.axis) {
+        localMatrix = buildRotationMatrix(element.rotation.axis, element.rotation.angle)
+      } else {
+        for (const axis of ['z', 'y', 'x']) {
+          const transform = buildRotationMatrix(axis, element.rotation[axis] || 0)
+          localMatrix = localMatrix ? matmulmat3(localMatrix, transform) : transform
+        }
+      }
 
       localShift = vecsub3(
         element.rotation.origin,
@@ -473,6 +481,7 @@ function matchProperties (block, properties) {
 
   properties = parseProperties(properties)
   const blockProps = block.getProperties()
+  if (properties.AND) return properties.AND.every(condition => matchProperties(block, condition))
   if (properties.OR) {
     return properties.OR.some((or) => matchProperties(block, or))
   }
@@ -513,4 +522,4 @@ function getModelVariants (block, blockStates) {
   return []
 }
 
-module.exports = { getSectionGeometry }
+module.exports = { getSectionGeometry, getModelVariants }
