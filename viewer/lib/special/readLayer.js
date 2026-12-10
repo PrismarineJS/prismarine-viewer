@@ -21,7 +21,11 @@ function reader (zip) {
     const pool = cf.constant_pool
     const utf = i => Buffer.from(pool[i].bytes).toString()
     const method = cf.methods.find(m => utf(m.name_index) === methodName && (!descriptor || utf(m.descriptor_index) === descriptor))
-    if (!method) throw Error('Unknown model builder ' + className + '.' + methodName)
+    if (!method) {
+      const parent = utf(pool[cf.super_class].name_index)
+      if (parent.startsWith('net/minecraft/client/model/')) return call(parent, methodName, descriptor, args)
+      throw Error('Unknown model builder ' + className + '.' + methodName)
+    }
     const code = method.attributes.find(a => a.code).code
     const instructions = InstructionParser.fromBytecode(code)
     const offsets = new Map(instructions.map((ins, i) => [ins.bytecodeOffset, i]))
@@ -75,7 +79,7 @@ function reader (zip) {
       else if (type === 'LayerDefinition' && name === 'create') return { width: a[1], height: a[2], root: a[0].root }
       else if (['Set', 'EnumSet'].includes(type) && name === 'of') return a
       else if (type === 'Util' && name === 'allOfEnumExcept') return directions.filter(dir => !a.includes(dir))
-      else if (owner === className && !self) return call(owner, name, desc, a)
+      else if (!self && (owner === className || owner.startsWith('net/minecraft/client/model/'))) return call(owner, name, desc, a)
       else throw Error('Unrecognized geometry call ' + type + '.' + name + desc)
     }
 
