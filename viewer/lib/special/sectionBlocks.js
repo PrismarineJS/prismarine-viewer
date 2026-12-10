@@ -1,4 +1,4 @@
-const { simplify } = require('prismarine-nbt')
+const { simplify } = require('./tag')
 const frame = new Set(['prismarine', 'prismarine_bricks', 'dark_prismarine', 'sea_lantern'])
 const aquatic = new Set(['water', 'bubble_column', 'kelp', 'kelp_plant', 'seagrass', 'tall_seagrass'])
 

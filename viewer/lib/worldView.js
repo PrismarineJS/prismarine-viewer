@@ -1,3 +1,4 @@
+const { entityVisual, observeSpawnData } = require('./entity/visualState')
 const { spiral, ViewRect, chunkPos } = require('./simpleUtils')
 const { Vec3 } = require('vec3')
 const EventEmitter = require('events')
@@ -70,6 +71,7 @@ class WorldView extends EventEmitter {
 
     this.listeners = {}
     this.blockActionListeners = {}
+    this.packetListeners = new Map()
     this.emitter.on('mouseClick', async (click) => {
       const ori = new Vec3(click.origin.x, click.origin.y, click.origin.z)
       const dir = new Vec3(click.direction.x, click.direction.y, click.direction.z)
@@ -92,13 +94,27 @@ class WorldView extends EventEmitter {
       }
       return item
     }
+    if (bot.version === '26.4' && bot._client) {
+      const stopObserving = observeSpawnData(bot)
+      const onSpawn = packet => {
+        const e = bot.entities[packet.entityId]
+        if (e?.name === 'falling_block') this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, ...entityVisual(bot, e) })
+      }
+      bot._client.on('spawn_entity', onSpawn)
+      this.packetListeners.set(bot, () => {
+        bot._client.removeListener('spawn_entity', onSpawn)
+        stopObserving()
+      })
+    }
     this.listeners[bot.username] = {
       // 'move': botPosition,
       entitySpawn: function (e) {
         if (e === bot.entity) return
-        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
+        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), pitch: e.pitch, yaw: e.yaw, ...entityVisual(bot, e), ...playerSkin(bot, e) })
       },
       entityUpdate: function (e) {
+        const state = entityVisual(bot, e)
+        if (state.visual) worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, yaw: e.yaw, pitch: e.pitch, ...state })
         if (e.name === 'frostbite') worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, frostbiteBaby: frostbiteBaby(bot.registry, e) })
         const color = cushionColor(bot.registry, e)
         if (color) worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, cushionColor: color })
@@ -204,12 +220,14 @@ class WorldView extends EventEmitter {
     for (const id in bot.entities) {
       const e = bot.entities[id]
       if (e && e !== bot.entity) {
-        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
+        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), pitch: e.pitch, yaw: e.yaw, ...entityVisual(bot, e), ...playerSkin(bot, e) })
       }
     }
   }
 
   removeListenersFromBot (bot) {
+    this.packetListeners.get(bot)?.()
+    this.packetListeners.delete(bot)
     for (const [evt, listener] of Object.entries(this.listeners[bot.username])) {
       bot.removeListener(evt, listener)
     }
