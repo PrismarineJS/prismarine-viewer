@@ -273,9 +273,9 @@ function renderElement (world, cursor, element, doAO, attr, globalMatrix, global
           block.name === 'lily_pad') {
           tint = tints.constant[block.name]
         } else if (block.name.includes('leaves') || block.name === 'vine') {
-          tint = tints.foliage[biome]
+          tint = world.biomeColors?.foliage[biome] || tints.foliage[biome]
         } else {
-          tint = tints.grass[biome]
+          tint = world.biomeColors?.grass[biome] || tints.grass[biome]
         }
       }
     }
@@ -403,7 +403,7 @@ function getSectionGeometry (sx, sy, sz, world, blocksStates) {
         for (const variant of block.variant) {
           if (!variant || !variant.model) continue
 
-          if (block.name === 'water') {
+          if (block.name === 'water' || block.name === 'bubble_column') {
             renderLiquid(world, cursor, variant.model.textures.particle, block.type, biome, true, attr)
           } else if (block.name === 'lava') {
             renderLiquid(world, cursor, variant.model.textures.particle, block.type, biome, false, attr)

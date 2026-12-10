@@ -136,9 +136,14 @@ class WorldRenderer {
         return loadJSON(`blocksStates/${this.assetsVersion}.json`, resolve)
       })
     }
-    loadBlockStates().then((blockStates) => {
+    const colors = this.assetsVersion === '26.4'
+      ? new Promise(resolve => loadJSON('textures/26.4/biomeColors.json', resolve))
+      : undefined
+    const version = this.version
+    Promise.all([loadBlockStates(), colors]).then(([blockStates, biomeColors]) => {
+      if (this.version !== version) return
       for (const worker of this.workers) {
-        worker.postMessage({ type: 'blockStates', json: blockStates })
+        worker.postMessage({ type: 'blockStates', json: blockStates, biomeColors })
       }
     })
   }

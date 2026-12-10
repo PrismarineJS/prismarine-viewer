@@ -1,7 +1,7 @@
 /* global THREE */
 
 const entities = require('./entities.json')
-const models264 = require('./26.4.json')
+const models264 = require('./modernModels')
 const { loadTexture } = globalThis.isElectron ? require('../utils.electron.js') : require('../utils')
 let createCanvas
 try { ({ createCanvas } = require('../canvas')) } catch {}
@@ -297,6 +297,7 @@ class Entity {
       skeletonHelper.material.linewidth = 2
       scene.add( skeletonHelper ) */
       this.mesh.add(mesh)
+      if (version === '26.4' && type === 'giant') this.mesh.scale.setScalar(6)
     }
   }
 }

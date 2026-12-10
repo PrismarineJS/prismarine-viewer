@@ -22,6 +22,11 @@ function defaultSkinModel (uuid) {
 
 const dyeColors = 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split(' ')
 
+function frostbiteBaby (registry, entity) {
+  if (entity.name !== 'frostbite') return undefined
+  return Boolean(entity.metadata?.[registry.entitiesByName.frostbite.metadataKeys.indexOf('baby')])
+}
+
 function cushionColor (registry, entity) {
   if (entity.name !== 'cushion') return undefined
   const index = registry.entitiesByName.cushion?.metadataKeys.indexOf('color')
@@ -73,9 +78,10 @@ class WorldView extends EventEmitter {
       // 'move': botPosition,
       entitySpawn: function (e) {
         if (e === bot.entity) return
-        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), ...playerSkin(bot, e) })
+        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
       },
       entityUpdate: function (e) {
+        if (e.name === 'frostbite') worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, frostbiteBaby: frostbiteBaby(bot.registry, e) })
         const color = cushionColor(bot.registry, e)
         if (color) worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, cushionColor: color })
         const itemName = droppedItemName(bot.registry, e)
@@ -121,7 +127,7 @@ class WorldView extends EventEmitter {
     for (const id in bot.entities) {
       const e = bot.entities[id]
       if (e && e !== bot.entity) {
-        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), ...playerSkin(bot, e) })
+        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, itemName: droppedItemName(bot.registry, e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), ...playerSkin(bot, e) })
       }
     }
   }

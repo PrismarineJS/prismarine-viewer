@@ -69,3 +69,29 @@ if (reports) {
   }
 }
 console.log(supportedVersions.length + ' version atlases, ' + totalStates + ' block states, ' + items.length + ' items, ' + coverage.entities + ' entity IDs')
+
+// Check colors after chunk serialization, biome lookup, AO and vertex generation.
+const { World } = require('./lib/world')
+const { getSectionGeometry } = require('./lib/models')
+const { Vec3 } = require('vec3')
+const world = new World('26.4')
+world.biomeColors = require(path.join(asset, 'biomeColors.json'))
+const position = new Vec3(8, 4, 8)
+for (const [biome, grass, foliage] of [
+  ['plains', 0x91bd59, 0x77ab2f],
+  ['desert', 0xbfb755, 0xaea42a],
+  ['cherry_grove', 0xb6db61, 0xb6db61],
+  ['badlands', 0x90814d, 0x9e814d]
+]) {
+  for (const [name, rgb] of [['grass_block', grass], ['oak_leaves', foliage]]) {
+    const chunk = new world.Chunk()
+    chunk.setBlockStateId(position, data.blocksByName[name].defaultState)
+    chunk.setBiome(position, data.biomesByName[biome].id)
+    world.addColumn(0, 0, chunk.toJson())
+    const mesh = getSectionGeometry(0, 0, 0, world, states)
+    const i = mesh.normals.findIndex((n, index) => index % 3 === 1 && n === 1) - 1
+    assert.ok(i >= 0)
+    const color = Array.from(mesh.colors.slice(i, i + 3), v => Math.round(v * 255))
+    assert.deepEqual(color, [rgb >> 16, rgb >> 8 & 255, rgb & 255], name + ' in ' + biome)
+  }
+}

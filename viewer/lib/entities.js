@@ -10,14 +10,16 @@ const { createCanvas } = require('./canvas')
 function getEntityMesh (entity, scene, version) {
   // A dropped item is its own item's model, and the stack only arrives after the spawn.
   if (entity.itemName) return getItemMesh(entity.itemName, version, () => missingModel(entity))
-  if (entity.name === 'item') return null
+  if (entity.name === 'item' || (version === '26.4' && ['interaction', 'marker', 'area_effect_cloud'].includes(entity.name))) return null
   if (entity.name) {
     try {
       const textures = {}
       if (entity.cushionColor && entity.name === 'cushion') textures.cushion = entity.cushionColor
       if (entity.skin) textures.default = entity.skin
       if (entity.cape) textures.cape = entity.cape
-      const model = entity.name === 'player' && entity.skinModel === 'slim' ? 'player_slim' : entity.name
+      let model = entity.name
+      if (model === 'player' && entity.skinModel === 'slim') model = 'player_slim'
+      if (model === 'frostbite' && entity.frostbiteBaby) model = 'frostbite_baby'
       const e = new Entity(version === '26.4' ? version : '1.16.4', model, scene, textures)
 
       if (entity.username !== undefined) {
@@ -145,7 +147,7 @@ class Entities {
 
     // A dropped item's stack arrives after its spawn and can change; its mesh is that stack's model.
     const known = this.entities[entity.id]
-    if (known && ((entity.itemName !== undefined && known.itemName !== entity.itemName) || (entity.cushionColor && known.cushionColor !== entity.cushionColor))) {
+    if (known && ((entity.itemName !== undefined && known.itemName !== entity.itemName) || (entity.cushionColor && known.cushionColor !== entity.cushionColor) || (entity.frostbiteBaby !== undefined && entity.frostbiteBaby !== known.frostbiteBaby))) {
       this.scene.remove(known)
       dispose3(known)
       delete this.entities[entity.id]
@@ -156,6 +158,7 @@ class Entities {
       if (!mesh) return
       mesh.itemName = entity.itemName
       mesh.cushionColor = entity.cushionColor
+      mesh.frostbiteBaby = entity.frostbiteBaby
       this.entities[entity.id] = mesh
       this.scene.add(mesh)
       if (entity.pos) mesh.position.set(entity.pos.x, entity.pos.y, entity.pos.z)

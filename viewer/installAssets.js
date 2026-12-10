@@ -32,7 +32,7 @@ async function client () {
   return bytes
 }
 
-function itemTexture (definition, models, textures) {
+function itemTexture (definition, models, textures, directory, itemName) {
   function resolve (name) {
     const model = models[name.replace(/^minecraft:/, '')]
     if (!model) return {}
@@ -42,6 +42,10 @@ function itemTexture (definition, models, textures) {
     if (!node) return
     if (typeof node.model === 'string' || node.base) {
       const refs = resolve(node.base || node.model)
+      const layers = Object.keys(refs).filter(key => /^layer\d+$/.test(key)).sort().map(key => refs[key].replace(/^minecraft:/, ''))
+      if (layers.length && (layers.length > 1 || node.tints?.length) && layers.every(layer => layer.startsWith('item/') && textures.has(layer))) {
+        return require('./lib/itemLayers').flattenItem(directory, itemName, layers, node.tints)
+      }
       for (let sprite of [refs.layer0, refs.particle, ...Object.values(refs)]) {
         const seen = new Set()
         while (typeof sprite === 'string' && sprite.startsWith('#') && !seen.has(sprite)) {
@@ -65,8 +69,12 @@ function officialAssets (bytes, directory) {
   const models = {}
   const items = {}
   const sprites = new Set()
+  const visualDefinitions = {}
+  const biomes = {}
   for (const entry of new Zip(bytes).getEntries()) {
-    const match = /^assets\/minecraft\/(blockstates|models|items|textures)\/(.+)\.(json|png|png\.mcmeta)$/.exec(entry.entryName)
+    const biome = /^data\/minecraft\/worldgen\/biome\/(.+)\.json$/.exec(entry.entryName)
+    if (biome) biomes[biome[1]] = JSON.parse(entry.getData())
+    const match = /^assets\/minecraft\/(blockstates|models|items|textures|atlases|particles|equipment)\/(.+)\.(json|png|png\.mcmeta)$/.exec(entry.entryName)
     if (!match) continue
     const [, kind, name, ext] = match
     if (kind === 'textures') {
@@ -76,10 +84,11 @@ function officialAssets (bytes, directory) {
       fs.writeFileSync(file, entry.getData())
       if (ext === 'png') sprites.add(name)
     } else {
-      const target = { models, items, blockstates: blocksStates }[kind]
+      const target = { models, items, blockstates: blocksStates }[kind] || (visualDefinitions[kind] ??= {})
       target[name] = JSON.parse(entry.getData())
     }
   }
+  writeJSON(path.join(directory, 'biomeColors.json'), require('./lib/biomeColors').biomeColors(directory, biomes))
   const registry = require('minecraft-data')('26.4')
   const coverage = { clientSha1: sha1, blocks: registry.blocksArray.length, items: registry.itemsArray.length, entities: registry.entitiesArray.length, itemsWithoutSprite: [], entitiesWithoutGeometry: [], blocksWithoutElements: [] }
   for (const { name } of registry.blocksArray) {
@@ -87,18 +96,26 @@ function officialAssets (bytes, directory) {
   }
   const itemIndex = registry.itemsArray.map(({ name }) => {
     if (!items[name]) throw Error('Missing official item definition ' + name)
-    const texture = itemTexture(items[name], models, sprites)
+    const texture = itemTexture(items[name], models, sprites, directory, name)
     if (!texture) coverage.itemsWithoutSprite.push(name)
     return { name, texture }
   })
   writeJSON(path.join(directory, 'items_textures.json'), itemIndex)
   writeJSON(path.join(directory, 'item_definitions.json'), items)
   writeJSON(path.join(directory, 'models.json'), models)
+  for (const [kind, definitions] of Object.entries(visualDefinitions)) writeJSON(path.join(directory, kind + '.json'), definitions)
   writeJSON(path.join(directory, 'blocks_states.json'), blocksStates)
   const blocksModels = Object.fromEntries(Object.entries(models).filter(([name]) => name.startsWith('block/')).map(([name, model]) => [name.slice(6), model]))
   writeJSON(path.join(directory, 'blocks_models.json'), blocksModels)
+  const { PNG } = require('pngjs')
+  const layers = new PNG({ width: 64, height: 128 })
+  for (const [index, name] of ['frostbite', 'frostbite_outer_layer'].entries()) {
+    const image = PNG.sync.read(fs.readFileSync(path.join(directory, 'entity/zombie', name + '.png')))
+    PNG.bitblt(image, layers, 0, 0, 64, 64, 0, index * 64)
+  }
+  fs.writeFileSync(path.join(directory, 'entity/zombie/frostbite_layers.png'), PNG.sync.write(layers))
   const geometry = require('./lib/entity/entities.json')
-  const mappings = require('./lib/entity/26.4.json')
+  const mappings = require('./lib/entity/modernModels')
   for (const name of [...registry.entitiesArray.map(entity => entity.name), 'player_slim']) {
     if (name === 'item') continue
     const mapping = mappings[name]
@@ -116,6 +133,8 @@ function officialAssets (bytes, directory) {
     }
   }
   coverage.itemsWithDynamicOrSpecialModels = Object.keys(items).filter(name => items[name].model.type !== 'minecraft:model')
+  coverage.itemsWithTintInstructions = Object.keys(items).filter(name => JSON.stringify(items[name]).includes('"tints"'))
+  coverage.modelsWithMultipleSpriteLayers = Object.keys(models).filter(name => models[name].textures?.layer1)
   coverage.textureCount = sprites.size
   return { blocksStates, blocksModels, directory, coverage }
 }
@@ -124,6 +143,7 @@ function generate (version, stage, assets) {
   const out = path.join(stage, 'textures', version)
   if (out !== assets.directory) fs.cpSync(assets.directory, out, { recursive: true })
   if (assets.coverage) {
+    assets.coverage.staticContainerModels = require('./lib/containerModels').addContainers(assets)
     // Vanilla uses item sprites as the particle texture on invisible utility blocks.
     for (const [key, model] of Object.entries(assets.blocksModels)) {
       for (const [field, value] of Object.entries(model.textures || {})) {
@@ -142,6 +162,14 @@ function generate (version, stage, assets) {
       const variants = [...Object.values(state.variants || {}), ...(state.multipart || []).map(part => part.apply)].flat()
       if (variants.every(v => !v.model.elements.length)) assets.coverage.blocksWithoutElements.push(name)
     }
+    const invisible = ['air', 'barrier', 'cave_air', 'light', 'structure_void', 'void_air']
+    const special = ['water', 'lava', 'bubble_column']
+    assets.coverage.intentionallyInvisibleBlocks = invisible
+    assets.coverage.blocksWithoutVisibleGeometry = assets.coverage.blocksWithoutElements.filter(id => !invisible.includes(id) && !special.includes(id))
+    assets.coverage.intentionallyInvisibleEntities = ['interaction', 'marker']
+    assets.coverage.effectsWithoutRenderer = ['area_effect_cloud', 'lightning_bolt']
+    assets.coverage.visibleEntitiesWithoutGeometry = assets.coverage.entitiesWithoutGeometry.filter(id =>
+      !assets.coverage.intentionallyInvisibleEntities.includes(id) && !assets.coverage.effectsWithoutRenderer.includes(id))
     writeJSON(path.join(out, 'coverage.json'), assets.coverage)
   }
   fs.writeFileSync(path.join(stage, 'textures', version + '.png'), finalAtlas.image)
@@ -162,7 +190,18 @@ async function main () {
       generate(version, stage, assets)
     }
     writeJSON(path.join(stage, 'worldBounds.json'), bounds)
+    const inventory = {}
+    function record (relative, base) {
+      const stat = fs.statSync(path.join(base, relative))
+      if (stat.isDirectory()) {
+        for (const child of fs.readdirSync(path.join(base, relative))) record(relative + '/' + child, base)
+      } else inventory[relative] = stat.size
+    }
+    for (const file of ['index.html', 'index.js', 'worker.js']) record(file, root)
+    for (const file of ['worldBounds.json', 'blocksStates/26.4.json', 'textures/26.4.png', 'textures/26.4']) record(file, stage)
     for (const file of fs.readdirSync(stage)) fs.cpSync(path.join(stage, file), path.join(root, file), { recursive: true })
+    writeJSON(path.join(stage, '26.4-files.json'), inventory)
+    fs.renameSync(path.join(stage, '26.4-files.json'), path.join(root, '26.4-files.json'))
   } finally {
     fs.rmSync(stage, { recursive: true, force: true })
   }

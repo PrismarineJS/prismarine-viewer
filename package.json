@@ -26,7 +26,7 @@
     "@tweenjs/tween.js": "^23.1.1",
     "compression": "^1.7.4",
     "express": "^4.17.1",
-    "minecraft-data": "https://codeload.github.com/VolmitSoftware/node-minecraft-data/tar.gz/b6ab2dddf0fcbf14599fc61ff3036fcf64dcc78a",
+    "minecraft-data": "https://codeload.github.com/VolmitSoftware/node-minecraft-data/tar.gz/944290258a5118cf0cf9c384cd1f702ee6b8f160",
     "prismarine-block": "^1.7.3",
     "prismarine-chunk": "https://codeload.github.com/VolmitSoftware/prismarine-chunk/tar.gz/1396cfd968654dc932b7eaf0a496787075862f0b",
     "prismarine-world": "^3.3.1",
