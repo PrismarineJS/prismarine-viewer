@@ -71,7 +71,8 @@ function officialAssets (bytes, directory) {
   const sprites = new Set()
   const visualDefinitions = {}
   const biomes = {}
-  for (const entry of new Zip(bytes).getEntries()) {
+  const zip = new Zip(bytes)
+  for (const entry of zip.getEntries()) {
     const biome = /^data\/minecraft\/worldgen\/biome\/(.+)\.json$/.exec(entry.entryName)
     if (biome) biomes[biome[1]] = JSON.parse(entry.getData())
     const match = /^assets\/minecraft\/(blockstates|models|items|textures|atlases|particles|equipment)\/(.+)\.(json|png|png\.mcmeta)$/.exec(entry.entryName)
@@ -88,6 +89,8 @@ function officialAssets (bytes, directory) {
       target[name] = JSON.parse(entry.getData())
     }
   }
+  writeJSON(path.join(directory, 'specialBlockModels.json'), require('./lib/special/blockLayers').blockLayers(zip))
+  require('./lib/itemPalettes').writeItemPalettes(directory, visualDefinitions.atlases.items)
   writeJSON(path.join(directory, 'biomeColors.json'), require('./lib/biomeColors').biomeColors(directory, biomes))
   const registry = require('minecraft-data')('26.4')
   const coverage = { clientSha1: sha1, blocks: registry.blocksArray.length, items: registry.itemsArray.length, entities: registry.entitiesArray.length, itemsWithoutSprite: [], entitiesWithoutGeometry: [], blocksWithoutElements: [] }
