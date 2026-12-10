@@ -24,9 +24,13 @@
   },
   "dependencies": {
     "@tweenjs/tween.js": "^23.1.1",
+    "adm-zip": "0.5.16",
     "compression": "^1.7.4",
     "express": "^4.17.1",
-    "minecraft-data": "https://codeload.github.com/VolmitSoftware/node-minecraft-data/tar.gz/944290258a5118cf0cf9c384cd1f702ee6b8f160",
+    "java-class-tools": "1.3.2",
+    "minecraft-assets": "1.19.0",
+    "minecraft-data": "https://codeload.github.com/VolmitSoftware/node-minecraft-data/tar.gz/a2639c7e2c939e9bbc9a8371a6a1cda747831fb5",
+    "pngjs": "7.0.0",
     "prismarine-block": "^1.7.3",
     "prismarine-chunk": "https://codeload.github.com/VolmitSoftware/prismarine-chunk/tar.gz/1396cfd968654dc932b7eaf0a496787075862f0b",
     "prismarine-world": "^3.3.1",
@@ -34,10 +38,7 @@
     "socket.io-client": "^4.0.0",
     "three": "0.128.0",
     "three.meshline": "^1.3.0",
-    "vec3": "^0.1.7",
-    "minecraft-assets": "1.19.0",
-    "pngjs": "7.0.0",
-    "adm-zip": "0.5.16"
+    "vec3": "^0.1.7"
   },
   "devDependencies": {
     "assert": "^2.0.0",
