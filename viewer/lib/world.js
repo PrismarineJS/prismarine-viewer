@@ -20,6 +20,7 @@ function isCube (shapes) {
 
 class World {
   constructor (version) {
+    this.version = version
     this.Chunk = Chunks(version)
     this.columns = {}
     this.blockCache = {}

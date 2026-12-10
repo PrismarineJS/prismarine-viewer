@@ -6,3 +6,8 @@ examples/standalone/public/index.js
 examples/standalone/public/worker.js
 examples/standalone/public/textures/
 examples/standalone/public/blocksStates/
+public/textures/
+public/blocksStates/
+public/worldBounds.json
+public/.assets-*/
+public/26.4-files.json

@@ -2,6 +2,8 @@ const THREE = require('three')
 const TWEEN = require('@tweenjs/tween.js')
 const { WorldRenderer } = require('./worldrenderer')
 const { Entities } = require('./entities')
+const { itemAssets } = require('./entity/Item')
+const { createItemVisual } = require('./itemMesh')
 const { Primitives } = require('./primitives')
 const { getVersion } = require('./version')
 const { Vec3 } = require('vec3')
@@ -22,6 +24,7 @@ class Viewer {
     const size = renderer.getSize(new THREE.Vector2())
     this.camera = new THREE.PerspectiveCamera(75, size.x / size.y, 0.1, 1000)
 
+    this.scene.add(this.camera)
     this.world = new WorldRenderer(this.scene)
     this.entities = new Entities(this.scene)
     this.primitives = new Primitives(this.scene, this.camera)
@@ -32,6 +35,7 @@ class Viewer {
   }
 
   resetAll () {
+    this.resetHeldItem()
     this.world.resetWorld()
     this.entities.clear()
     this.primitives.clear()
@@ -46,6 +50,8 @@ class Viewer {
       return false
     }
     console.log(`Using version: ${version} (assets: ${assetsVersion})`)
+    this.resetHeldItem()
+    this.firstPerson = false
     this.version = version
     this.world.setVersion(version, assetsVersion)
     this.entities.setVersion(assetsVersion)
@@ -73,7 +79,34 @@ class Viewer {
     this.primitives.update(p)
   }
 
+  createItemModel (stack, context = {}) {
+    const mesh = createItemVisual(itemAssets())
+    mesh.ready = mesh.updateItem(stack, context)
+    return mesh
+  }
+
+  resetHeldItem () {
+    if (!this.heldItem) return
+    this.camera.remove(this.heldItem)
+    this.heldItem.dispose()
+    this.heldItem = null
+  }
+
+  updateHeldItem ({ stack, context }) {
+    if (!stack) return this.resetHeldItem()
+    if (!this.heldItem) {
+      this.heldItem = createItemVisual(itemAssets())
+      this.heldItem.position.set(0, -0.42, -0.82)
+      this.heldItem.visible = !!this.firstPerson
+      this.camera.add(this.heldItem)
+    }
+    this.heldItem.position.x = context.display === 'firstperson_lefthand' ? -0.48 : 0.48
+    return this.heldItem.updateItem(stack, context)
+  }
+
   setFirstPersonCamera (pos, yaw, pitch) {
+    this.firstPerson = true
+    if (this.heldItem) this.heldItem.visible = true
     if (pos) {
       let y = pos.y + this.playerHeight
       if (this.isSneaking) y -= 0.3
@@ -83,6 +116,7 @@ class Viewer {
   }
 
   listen (emitter) {
+    emitter.on('heldItemModel', packet => this.updateHeldItem(packet))
     emitter.on('entity', (e) => {
       this.updateEntity(e)
     })
@@ -98,6 +132,8 @@ class Viewer {
     emitter.on('unloadChunk', ({ x, z }) => {
       this.removeColumn(x, z)
     })
+
+    emitter.on('specialBlockAction', event => this.world.blockAction(event))
 
     emitter.on('blockUpdate', ({ pos, stateId }) => {
       this.setBlockStateId(new Vec3(pos.x, pos.y, pos.z), stateId)
@@ -116,8 +152,8 @@ class Viewer {
 
   update () {
     TWEEN.update()
-    this.world.update()
-    this.entities.animate()
+    this.world.update(this.camera)
+    this.entities.animate(this.camera)
   }
 
   async waitForChunksToRender () {

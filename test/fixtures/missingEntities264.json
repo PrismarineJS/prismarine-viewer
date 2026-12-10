@@ -1,0 +1,40 @@
+{
+  "visible": [
+    "allay",
+    "armadillo",
+    "axolotl",
+    "bamboo_chest_raft",
+    "bamboo_raft",
+    "block_display",
+    "breeze",
+    "breeze_wind_charge",
+    "camel",
+    "camel_husk",
+    "copper_golem",
+    "creaking",
+    "end_crystal",
+    "falling_block",
+    "frog",
+    "furnace_minecart",
+    "happy_ghast",
+    "glow_item_frame",
+    "goat",
+    "item_display",
+    "item_frame",
+    "nautilus",
+    "ominous_item_spawner",
+    "painting",
+    "sniffer",
+    "spawner_minecart",
+    "tadpole",
+    "text_display",
+    "tnt",
+    "warden",
+    "wind_charge",
+    "zombie_nautilus"
+  ],
+  "effects": [
+    "area_effect_cloud",
+    "lightning_bolt"
+  ]
+}
