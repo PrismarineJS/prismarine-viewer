@@ -85,6 +85,13 @@ class WorldView extends EventEmitter {
     const worldView = this
     const needles = new Map()
     const bobbers = new Set()
+    const displayNeedles = new Map()
+    function trackedVisual (entity) {
+      const state = entityVisual(bot, entity)
+      if (isNeedle(modelName(state.visual?.itemStack))) displayNeedles.set(entity.id, entity)
+      else displayNeedles.delete(entity.id)
+      return state
+    }
     const trackedItem = entity => {
       const item = droppedItem(bot, entity)
       if (bot.version === '26.4') {
@@ -110,10 +117,10 @@ class WorldView extends EventEmitter {
       // 'move': botPosition,
       entitySpawn: function (e) {
         if (e === bot.entity) return
-        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), pitch: e.pitch, yaw: e.yaw, ...entityVisual(bot, e), ...playerSkin(bot, e) })
+        worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), pitch: e.pitch, yaw: e.yaw, ...trackedVisual(e), ...playerSkin(bot, e) })
       },
       entityUpdate: function (e) {
-        const state = entityVisual(bot, e)
+        const state = trackedVisual(e)
         if (state.visual) worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, yaw: e.yaw, pitch: e.pitch, ...state })
         if (e.name === 'frostbite') worldView.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, frostbiteBaby: frostbiteBaby(bot.registry, e) })
         const color = cushionColor(bot.registry, e)
@@ -134,6 +141,7 @@ class WorldView extends EventEmitter {
         worldView.emitter.emit('entity', { id: e.id, hurt: true })
       },
       entityGone: function (e) {
+        displayNeedles.delete(e.id)
         needles.delete(e.id)
         bobbers.delete(e.id)
         worldView.emitter.emit('entity', { id: e.id, delete: true })
@@ -196,6 +204,9 @@ class WorldView extends EventEmitter {
       hands.physicsTick = () => {
         ticks++
         refresh()
+        for (const entity of displayNeedles.values()) {
+          this.emitter.emit('entity', { id: entity.id, displayItemContext: { ...itemContext(bot, entity), tick: ticks } })
+        }
         for (const entity of needles.values()) {
           const item = droppedItem(bot, entity)
           item.itemContext.tick = ticks
@@ -222,7 +233,7 @@ class WorldView extends EventEmitter {
     for (const id in bot.entities) {
       const e = bot.entities[id]
       if (e && e !== bot.entity) {
-        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), pitch: e.pitch, yaw: e.yaw, ...entityVisual(bot, e), ...playerSkin(bot, e) })
+        this.emitter.emit('entity', { id: e.id, name: e.name, pos: e.position, width: e.width, height: e.height, username: e.username, riding: !!e.vehicle, ...trackedItem(e), cushionColor: cushionColor(bot.registry, e), frostbiteBaby: frostbiteBaby(bot.registry, e), pitch: e.pitch, yaw: e.yaw, ...trackedVisual(e), ...playerSkin(bot, e) })
       }
     }
   }

@@ -173,6 +173,7 @@ class Entities {
 
     const e = this.entities[entity.id]
 
+    if (entity.displayItemContext) e.updateDisplayItem?.(entity.displayItemContext)
     if (known === e && entity.itemStack && e.updateItem) e.updateItem(entity.itemStack, entity.itemContext)
 
     if (entity.delete) {

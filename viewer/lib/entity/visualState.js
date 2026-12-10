@@ -1,6 +1,4 @@
 const { simplify } = require('../special/tag')
-
-
 const { describeStack, itemContext } = require('../itemStack')
 const { specials: names } = require('./specialCatalog')
 
@@ -49,7 +47,7 @@ function entityVisual (bot, e) {
   const registry = bot.registry
   const keys = registry.entitiesByName[e.name].metadataKeys
   const value = name => e.metadata?.[keys.indexOf(name)]
-  const lookup = (key, id) => registry.loginPacket?.dimensionCodec?.['minecraft:' + key]?.entries?.[id]
+  const lookup = (key, id) => (registry.serverRegistryEntries?.['minecraft:' + key] || registry.loginPacket?.dimensionCodec?.['minecraft:' + key]?.entries)?.[id]
   const visual = {}
   for (const key of ['baby', 'variant', 'weather_state', 'armadillo_state', 'is_active', 'fuel', 'has_left_horn', 'has_right_horn', 'show_bottom', 'beam_target', 'direction', 'rotation', 'translation', 'scale', 'left_rotation', 'right_rotation', 'billboard_render_constraints', 'text_opacity', 'background_color', 'style_flags', 'line_width', 'radius', 'waiting', 'particle', 'fuse', 'display_offset']) {
     if (value(key) !== undefined) visual[key] = value(key)
@@ -59,7 +57,8 @@ function entityVisual (bot, e) {
     visual.itemStack = describeStack(registry, stack)
     visual.item = visual.itemStack?.name
     const modes = ['none', 'thirdperson_lefthand', 'thirdperson_righthand', 'firstperson_lefthand', 'firstperson_righthand', 'head', 'gui', 'ground', 'fixed', 'on_shelf']
-    visual.itemContext = { ...itemContext(bot, e), display: e.name.includes('item_frame') ? 'fixed' : modes[value('item_display')] || 'none' }
+    const needle = ['clock', 'compass', 'recovery_compass'].includes((visual.itemStack?.components?.item_model || visual.item || '').replace(/^minecraft:/, ''))
+    visual.itemContext = { ...(needle ? itemContext(bot, e) : {}), display: e.name.includes('item_frame') ? 'fixed' : modes[value('item_display')] || 'none' }
   }
   if (e.name === 'frog' || e.name === 'zombie_nautilus') {
     visual.skin = lookup(e.name + '_variant', value('variant'))?.key?.split(':')[1]
@@ -67,7 +66,7 @@ function entityVisual (bot, e) {
   if (e.name === 'painting') {
     const holder = value('painting_variant')
     const entry = lookup('painting_variant', holder?.variantId ?? 0)
-    const painting = holder?.variantData ?? (entry?.value && simplify(entry.value))
+    const painting = holder?.variantData ?? (entry?.value?.type ? simplify(entry.value) : entry?.value)
     if (painting) visual.painting = { id: painting.assetId ?? painting.asset_id, width: painting.width, height: painting.height }
   }
   if (e.name === 'text_display' && value('text')) visual.text = simplify(value('text'))

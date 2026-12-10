@@ -70,6 +70,22 @@ for (const e of specialBlocks) {
   }
   root.dispose()
 }
+const skull = specialBlocks.find(e => e.name === 'dragon_head')
+const poweredHead = obj({ ...skull, props: { ...skull.props, powered: true } })
+const jaw = poweredHead.getObjectByName('jaw')
+const initial = jaw.rotation.x
+poweredHead.update(2)
+assert.notEqual(jaw.rotation.x, initial)
+poweredHead.dispose()
+const gateway = obj({ ...specialBlocks.find(e => e.name === 'end_gateway'), nbt: { Age: [0, 300] } })
+const beam = gateway.children.at(-1)
+assert.equal(beam.visible, false)
+gateway.action('end_gateway', 0, 20)
+gateway.update(30)
+assert.ok(beam.visible && beam.scale.y > 60)
+gateway.update(61)
+assert.equal(beam.visible, false)
+gateway.dispose()
 const center = new Vec3(8, 8, 8)
 const waterChunk = new world.Chunk()
 for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) for (let z = -2; z <= 2; z++) {

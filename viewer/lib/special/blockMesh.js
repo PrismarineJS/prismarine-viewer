@@ -6,9 +6,9 @@ const direction = { south: [0, 0, 1], west: [-1, 0, 0], north: [0, 0, -1], east:
 const dyes = Object.fromEntries('white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split(' ').map((name, i) =>
   [name, [-393218, -425955, -3715395, -12930086, -75715, -8337633, -816214, -12103854, -6447721, -15295332, -7785800, -12827478, -8170446, -10585066, -5231066, -14869215][i] & 0xffffff]))
 
-function skin (profile) {
+function skin (profile, localOnly = false) {
   const property = profile?.properties?.find?.(p => p.name === 'textures')
-  if (property) {
+  if (property && !localOnly) {
     try {
       const url = JSON.parse(Buffer.from(property.value, 'base64').toString()).textures.SKIN.url
       if (/^https?:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]{32,64}$/i.test(url)) return url
@@ -41,7 +41,7 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
   const materials = new Set()
   const textures = new Set()
   let disposed = false
-  function texture (path, apply, clone = false) {
+  function texture (path, apply, clone = false, fallback) {
     loadTexture(path.startsWith('http') ? path : 'textures/26.4/' + path + '.png', original => {
       if (disposed) return
       const tex = clone ? original.clone() : original
@@ -50,13 +50,13 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
       tex.minFilter = THREE.NearestFilter
       tex.needsUpdate = true
       apply(tex)
-    })
+    }, () => { if (fallback && !disposed) texture(fallback, apply) })
   }
-  function material (path, color = 0xffffff, order = 0) {
+  function material (path, color = 0xffffff, order = 0, fallback) {
     const mat = new THREE.MeshLambertMaterial({ color, alphaTest: 0.05, polygonOffset: !!order, polygonOffsetFactor: -order, polygonOffsetUnits: -order })
     mat.name = path
     materials.add(mat)
-    texture(path, tex => { mat.map = tex; mat.needsUpdate = true })
+    texture(path, tex => { mat.map = tex; mat.needsUpdate = true }, false, fallback)
     return mat
   }
   function layer (key, mat) {
@@ -71,13 +71,14 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
     model.scale.set(1 / 24, -1 / 24, -1 / 24)
     layer('banner_' + type, material('entity/banner/banner_base'))
     const color = name.replace(/_(wall_)?banner$/, '')
+    const cloth = layer('banner_flag_' + type, material('entity/banner/banner_base')).getObjectByName('flag')
     const flags = [{ pattern: 'base', color }, ...(Array.isArray(nbt.patterns) ? nbt.patterns.slice(0, 16) : [])]
     for (const [i, pattern] of flags.entries()) {
       const id = String(pattern.pattern?.asset_id || pattern.pattern).replace(/^minecraft:/, '')
       if (!/^[a-z0-9_]+$/.test(id)) continue
-      const flag = layer('banner_flag_' + type, material('entity/banner/' + id, dyes[pattern.color], i)).getObjectByName('flag')
-      flag.traverse(n => { n.renderOrder = i })
-      updates.push(t => { flag.rotation.x = (-0.0125 + 0.01 * Math.cos((entry.x * 7 + entry.y * 9 + entry.z * 13 + t) * pi / 50)) * pi })
+      const flag = layer('banner_flag_' + type, material('entity/banner/' + id, dyes[pattern.color], i + 1)).getObjectByName('flag')
+      flag.traverse(n => { n.renderOrder = i + 1 })
+      updates.push(t => { cloth.rotation.x = flag.rotation.x = (-0.0125 + 0.01 * Math.cos((entry.x * 7 + entry.y * 9 + entry.z * 13 + t) * pi / 50)) * pi })
     }
   } else if (kind === 'statue') {
     const oxidation = name.match(/exposed|weathered|oxidized/)
@@ -89,7 +90,7 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
     const type = name.replace(/_(wall_)?(skull|head)$/, '')
     const tex = { skeleton: 'skeleton/skeleton', wither_skeleton: 'skeleton/wither_skeleton', creeper: 'creeper/creeper', dragon: 'enderdragon/dragon', piglin: 'piglin/piglin', zombie: 'zombie/zombie' }
     const key = { piglin: 'piglin', dragon: 'dragon', player: 'humanoid', zombie: 'humanoid' }[type] || 'mob'
-    const head = layer('skull_' + key, material(type === 'player' ? skin(nbt.profile) : 'entity/' + tex[type])).getObjectByName('head')
+    const head = layer('skull_' + key, material(type === 'player' ? skin(nbt.profile) : 'entity/' + tex[type], 0xffffff, 0, type === 'player' && skin(nbt.profile, true))).getObjectByName('head')
     model.scale.set(-1 / 16, -1 / 16, 1 / 16)
     if (props.facing) {
       const [x, , z] = direction[props.facing]
@@ -174,20 +175,40 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
     group.add(surface)
     updates.push(t => { uniforms.GameTime.value = (t % 24000) / 24000 })
     if (gateway) {
-      const spawnAge = Number(nbt.Age ?? 200)
+      const spawnAge = Array.isArray(nbt.Age) ? nbt.Age[0] * 4294967296 + (nbt.Age[1] >>> 0) : Number(nbt.Age ?? 0)
       let cooldownStart = start - 40
       group.action = (id, value, t) => { if (id === name) cooldownStart = t }
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 0.3), material('entity/end_portal/end_gateway_beam', dyes[spawnAge < 200 ? 'magenta' : 'purple']))
+      const beam = new THREE.Group()
+      const beamTexture = 'entity/end_portal/end_gateway_beam'
+      for (const radius of [0.15, 0.175]) {
+        const core = radius === 0.15
+        const mat = new THREE.MeshBasicMaterial({ transparent: !core, opacity: core ? 1 : 0.125, depthWrite: core, side: THREE.DoubleSide })
+        materials.add(mat)
+        texture(beamTexture, tex => {
+          tex.wrapT = THREE.RepeatWrapping
+          mat.map = tex
+          mat.needsUpdate = true
+        }, true)
+        const geo = new THREE.CylinderGeometry(radius * (core ? 1 : Math.SQRT2), radius * (core ? 1 : Math.SQRT2), 1, 4, 1, true)
+        beam.add(new THREE.Mesh(geo, mat))
+      }
       beam.position.set(0.5, 0.5, 0.5)
       group.add(beam)
       updates.push(t => {
         const elapsed = t - start
         const spawning = spawnAge + elapsed < 200
         const fraction = spawning ? (spawnAge + elapsed) / 200 : 1 - (t - cooldownStart) / 40
-        beam.material.color.setHex(dyes[spawning ? 'magenta' : 'purple'])
+        for (const [i, part] of beam.children.entries()) {
+          part.material.color.setHex(dyes[spawning ? 'magenta' : 'purple'])
+          part.rotation.y = i === 0 ? (t * 2.25 - 45) * pi / 180 : pi / 4
+          if (part.material.map) {
+            part.material.map.repeat.y = beam.scale.y * (i === 0 ? 2.5 : 1) * Math.sin(pi * fraction)
+            part.material.map.offset.y = (t * 0.2) % 1
+          }
+        }
         beam.visible = fraction > 0 && fraction < 1
         beam.scale.y = Math.max(0, Math.sin(pi * fraction)) * 2 * (spawning ? 320 : 50)
-        beam.rotation.y = t * 0.025
+
       })
     }
   } else if (kind === 'moving_piston') {
@@ -195,10 +216,15 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
     group.add(moving)
     if (entry.base) group.add(terrainMesh(entry.base, terrain))
     if (entry.moved) moving.add(terrainMesh(entry.moved, terrain))
+    if (entry.otherHead) moving.add(terrainMesh(entry.otherHead, terrain))
     if (entry.movedPlacement) moving.add(makeBlockMesh(entry.movedPlacement, layers, portal, terrain, loadTexture, start))
-    const dir = direction[props.facing]
+    const dir = direction[['down', 'up', 'north', 'south', 'west', 'east'][nbt.facing] || props.facing]
     updates.push(t => {
       const progress = Math.min(1, Number(nbt.progress || 0) + (t - start) / 2)
+      if (entry.otherHead) {
+        moving.children[0].visible = nbt.extending ? progress > 0.5 : progress < 0.5
+        moving.children[1].visible = !moving.children[0].visible
+      }
       moving.position.fromArray(dir).multiplyScalar((nbt.extending ? -1 : 1) * (1 - progress))
     })
   }

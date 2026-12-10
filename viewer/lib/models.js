@@ -426,7 +426,12 @@ function attachMovingBlock (entry, world, pos, states, biome) {
   }
   if (entry.nbt.source && !entry.nbt.extending && (name === 'piston' || name === 'sticky_piston')) {
     entry.base = geometry(Block.fromProperties(name, { ...props, extended: true }, 0))
-    entry.moved = geometry(Block.fromProperties('piston_head', { facing: props.facing || entry.props.facing, type: name === 'sticky_piston' ? 'sticky' : 'normal', short: entry.nbt.progress >= 0.5 }, 0))
+    const head = { facing: props.facing || entry.props.facing, type: name === 'sticky_piston' ? 'sticky' : 'normal' }
+    entry.moved = geometry(Block.fromProperties('piston_head', { ...head, short: false }, 0))
+    entry.otherHead = geometry(Block.fromProperties('piston_head', { ...head, short: true }, 0))
+  } else if (name === 'piston_head') {
+    entry.moved = geometry(Block.fromProperties(name, { ...props, short: false }, 0))
+    entry.otherHead = geometry(Block.fromProperties(name, { ...props, short: true }, 0))
   } else if (states[name].specialRenderer) {
     entry.movedPlacement = { kind: states[name].specialRenderer, name, x: 0, y: 0, z: 0, props: moved.getProperties(), nbt: {} }
   } else entry.moved = geometry(moved)

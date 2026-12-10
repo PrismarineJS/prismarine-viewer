@@ -146,7 +146,8 @@ async function content (group, entity) {
   const append = mesh => { if (mesh) group.add(mesh) }
   function itemModel (display) {
     const mesh = createItemVisual(itemAssets())
-    mesh.ready = mesh.updateItem(s.itemStack || { name: s.item }, { ...s.itemContext, display })
+    group.updateDisplayItem = ctx => mesh.updateItem(s.itemStack || { name: s.item }, { ...ctx, display })
+    mesh.ready = group.updateDisplayItem(s.itemContext)
     return mesh
   }
   if (name in sheets) {
@@ -221,6 +222,7 @@ function createSpecial (entity) {
   root.ready = effects.includes(entity.name)
     ? require('./visualEffects').addEffect(inner, entity.name, s, resource)
     : content(inner, { ...entity, visual: s })
+  root.updateDisplayItem = ctx => inner.updateDisplayItem?.(ctx)
   root.tick = (ticks, camera) => {
     inner.tick?.(ticks)
     if (camera && s.billboard_render_constraints === 3) root.quaternion.copy(camera.quaternion)

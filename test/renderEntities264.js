@@ -47,6 +47,11 @@ async function main () {
       const result = {}
       for (const name of names) {
         const visual = { text: { text: 'Display' }, item: 'diamond', direction: 3, radius: 2 }
+        if (name === 'item_display' || name.includes('item_frame')) {
+          visual.item = 'shield'
+          visual.itemStack = { name: 'shield', components: { base_color: 'blue', banner_patterns: [{ pattern: 'stripe_center', color: 'red' }] } }
+          visual.itemContext = { display: 'fixed' }
+        }
         if (['block_display', 'falling_block'].includes(name)) visual.block = { name: 'oak_stairs', properties: { facing: 'north', half: 'bottom', shape: 'straight' } }
         entities.update({ id: 1, name, pos: { x: 0, y: 0, z: 0 }, visual })
         const model = entities.entities[1]
@@ -58,6 +63,11 @@ async function main () {
           model.traverseVisible(o => { if (o.geometry) draws.push(o) })
           ready = draws.length > 0 && draws.every(o => [].concat(o.material).every(m => m.map?.image || name === 'lightning_bolt'))
           if (name.includes('item_frame')) ready &&= draws.length > 1
+        }
+        if (visual.itemStack) {
+          const maps = []
+          model.traverseVisible(o => { if (o.material?.map?.image) maps.push(o.material.map.image.src) })
+          if (!maps.some(url => url?.endsWith('/entity/shield/stripe_center.png'))) throw Error(name + ' lost its item stack pattern')
         }
         if (!ready) throw Error(name + ' assets did not load')
         const bounds = new THREE.Box3().setFromObject(model)
