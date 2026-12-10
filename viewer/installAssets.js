@@ -71,7 +71,8 @@ function officialAssets (bytes, directory) {
   const sprites = new Set()
   const visualDefinitions = {}
   const biomes = {}
-  for (const entry of new Zip(bytes).getEntries()) {
+  const archive = new Zip(bytes)
+  for (const entry of archive.getEntries()) {
     const biome = /^data\/minecraft\/worldgen\/biome\/(.+)\.json$/.exec(entry.entryName)
     if (biome) biomes[biome[1]] = JSON.parse(entry.getData())
     const match = /^assets\/minecraft\/(blockstates|models|items|textures|atlases|particles|equipment)\/(.+)\.(json|png|png\.mcmeta)$/.exec(entry.entryName)
@@ -89,6 +90,7 @@ function officialAssets (bytes, directory) {
     }
   }
   writeJSON(path.join(directory, 'biomeColors.json'), require('./lib/biomeColors').biomeColors(directory, biomes))
+  require('./lib/entity/javaLayers').writeEntityLayers(archive, directory)
   const registry = require('minecraft-data')('26.4')
   const coverage = { clientSha1: sha1, blocks: registry.blocksArray.length, items: registry.itemsArray.length, entities: registry.entitiesArray.length, itemsWithoutSprite: [], entitiesWithoutGeometry: [], blocksWithoutElements: [] }
   for (const { name } of registry.blocksArray) {
@@ -167,9 +169,12 @@ function generate (version, stage, assets) {
     assets.coverage.intentionallyInvisibleBlocks = invisible
     assets.coverage.blocksWithoutVisibleGeometry = assets.coverage.blocksWithoutElements.filter(id => !invisible.includes(id) && !special.includes(id))
     assets.coverage.intentionallyInvisibleEntities = ['interaction', 'marker']
-    assets.coverage.effectsWithoutRenderer = ['area_effect_cloud', 'lightning_bolt']
+    const { specials, effects } = require('./lib/entity/specialCatalog')
+    assets.coverage.renderedEntityEffects = effects
+    assets.coverage.specialEntityRenderers = [...specials].filter(id => !effects.includes(id))
+    assets.coverage.effectsWithoutRenderer = effects.filter(id => !specials.has(id))
     assets.coverage.visibleEntitiesWithoutGeometry = assets.coverage.entitiesWithoutGeometry.filter(id =>
-      !assets.coverage.intentionallyInvisibleEntities.includes(id) && !assets.coverage.effectsWithoutRenderer.includes(id))
+      !assets.coverage.intentionallyInvisibleEntities.includes(id) && !specials.has(id))
     writeJSON(path.join(out, 'coverage.json'), assets.coverage)
   }
   fs.writeFileSync(path.join(stage, 'textures', version + '.png'), finalAtlas.image)

@@ -1,13 +1,11 @@
 const { Vec3 } = require('vec3')
 
-const minecraftData = require('minecraft-data')
-
-function palette (version) {
-  return Object.fromEntries(Object.entries(minecraftData(version).tints).map(([kind, data]) => [kind, prepareTints(data)]))
+function palette (tints) {
+  return Object.fromEntries(Object.entries(tints).map(([kind, data]) => [kind, prepareTints(data)]))
 }
 
-const legacyTints = palette('1.16.2')
-const tints264 = palette('26.4')
+const legacyTints = palette(require('minecraft-data/minecraft-data/data/pc/1.16.2/tints.json'))
+const tints264 = palette(require('minecraft-data/minecraft-data/data/pc/26.4/tints.json'))
 
 function prepareTints (tints) {
   const map = new Map()
@@ -372,7 +370,7 @@ function renderElement (world, cursor, element, doAO, attr, globalMatrix, global
   }
 }
 
-function getSectionGeometry (sx, sy, sz, world, blocksStates) {
+function getSectionGeometry (sx, sy, sz, world, blocksStates, span = 16) {
   const attr = {
     sx: sx + 8,
     sy: sy + 8,
@@ -391,9 +389,9 @@ function getSectionGeometry (sx, sy, sz, world, blocksStates) {
   }
 
   const cursor = new Vec3(0, 0, 0)
-  for (cursor.y = sy; cursor.y < sy + 16; cursor.y++) {
-    for (cursor.z = sz; cursor.z < sz + 16; cursor.z++) {
-      for (cursor.x = sx; cursor.x < sx + 16; cursor.x++) {
+  for (cursor.y = sy; cursor.y < sy + span; cursor.y++) {
+    for (cursor.z = sz; cursor.z < sz + span; cursor.z++) {
+      for (cursor.x = sx; cursor.x < sx + span; cursor.x++) {
         const block = world.getBlock(cursor)
         const biome = block.biome.name
         if (block.variant === undefined) {

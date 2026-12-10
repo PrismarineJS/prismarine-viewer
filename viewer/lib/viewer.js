@@ -117,7 +117,7 @@ class Viewer {
   update () {
     TWEEN.update()
     this.world.update()
-    this.entities.animate()
+    this.entities.animate(this.camera)
   }
 
   async waitForChunksToRender () {

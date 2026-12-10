@@ -53,9 +53,7 @@ function reader (zip) {
         self.root.pose = a[0]
         return self
       } else if (type === 'CubeListBuilder' && name === 'create') return { cubes: [], uv: [0, 0], mirror: false }
-      else if (type === 'CubeListBuilder' && name === 'texOffs') { self.uv = a; return self }
-      else if (type === 'CubeListBuilder' && name === 'mirror') { self.mirror = a.length ? Boolean(a[0]) : true; return self }
-      else if (type === 'CubeListBuilder' && name === 'addBox') {
+      else if (type === 'CubeListBuilder' && name === 'texOffs') { self.uv = a; return self } else if (type === 'CubeListBuilder' && name === 'mirror') { self.mirror = a.length ? Boolean(a[0]) : true; return self } else if (type === 'CubeListBuilder' && name === 'addBox') {
         if (typeof a[0] === 'string') a.shift()
         if (desc.startsWith('(Ljava/lang/String;FFFIIIII)')) self.uv = a.splice(6, 2)
         const cube = { origin: a.slice(0, 3), size: a.slice(3, 6), uv: self.uv }
@@ -76,7 +74,26 @@ function reader (zip) {
         self.children[a[0]] = child
         return child
       } else if (type === 'PartDefinition' && name === 'getChild') return self.children[a[0]]
-      else if (type === 'LayerDefinition' && name === 'create') return { width: a[1], height: a[2], root: a[0].root }
+      else if (type === 'PartDefinition' && name === 'retainPartsAndChildren') {
+        function retain (node) {
+          for (const [key, child] of Object.entries(node.children)) {
+            if (a[0].includes(key)) continue
+            child.cubes = []
+            retain(child)
+          }
+        }
+        retain(self)
+      } else if (type === 'PartPose' && name === 'withScale') return [...self.slice(0, 6), a[0], a[0], a[0]]
+      else if (type === 'CubeDeformation' && name === 'extend') return { inflate: self.inflate + a[0] }
+      else if (type === 'PartNames' && name === 'tentacle') return 'tentacle' + a[0]
+      else if (type === 'MeshTransformer' && name === 'scaling') return a[0]
+      else if (type === 'LayerDefinition' && name === 'apply' && typeof a[0] === 'number') {
+        const scale = a[0]
+        const pose = self.root.pose
+        self.root.pose = [...pose.slice(0, 3).map((v, i) => v * scale + (i === 1 ? 24.016 * (1 - scale) : 0)),
+          ...pose.slice(3, 6), ...[6, 7, 8].map(i => (pose[i] ?? 1) * scale)]
+        return self
+      } else if (type === 'LayerDefinition' && name === 'create') return { width: a[1], height: a[2], root: a[0].root }
       else if (['Set', 'EnumSet'].includes(type) && name === 'of') return a
       else if (type === 'Util' && name === 'allOfEnumExcept') return directions.filter(dir => !a.includes(dir))
       else if (!self && (owner === className || owner.startsWith('net/minecraft/client/model/'))) return call(owner, name, desc, a)
@@ -113,6 +130,7 @@ function reader (zip) {
           if (owner.endsWith('/Direction')) stack.push(name.toLowerCase())
           else if (name === 'ZERO') stack.push(zeroPose())
           else if (name === 'NONE') stack.push({ inflate: 0 })
+          else if (name === 'BABY_TRANSFORMER' && owner.endsWith('/HappyGhastModel')) stack.push(0.2375)
           else if (name === 'BODY_TRANSLATION' && owner.endsWith('/CopperGolemModel')) stack.push([0, 24, 0, 0, 0, 0])
           else throw Error('Unknown geometry field ' + owner + '.' + name)
         } else {
