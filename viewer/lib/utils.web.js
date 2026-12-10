@@ -2,14 +2,14 @@
 const THREE = require('three')
 
 const textureCache = {}
-function loadTexture (texture, cb) {
+function loadTexture (texture, cb, onError = () => {}) {
   if (!textureCache[texture]) {
     // textures.minecraft.net sends no CORS headers: player skins go through the
     // server's proxy route (lib/mineflayer.js)
     const url = texture.replace(/^https?:\/\/textures\.minecraft\.net\/texture\//, 'texture/')
-    textureCache[texture] = new Promise(resolve => new THREE.TextureLoader().load(url, resolve, undefined, () => {}))
+    textureCache[texture] = new Promise((resolve, reject) => new THREE.TextureLoader().load(url, resolve, undefined, reject))
   }
-  textureCache[texture].then(cb)
+  textureCache[texture].then(cb, onError)
 }
 
 const pixelCache = {}

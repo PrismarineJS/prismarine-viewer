@@ -10,10 +10,13 @@ function itemAssets () {
   catalog ||= Promise.all([json('item_definitions'), json('models')]).then(([definitions, models]) => {
     let layers
     return {
-      definitions, models, cache: new Map(), spriteGeometry,
+      definitions,
+      models,
+      cache: new Map(),
+      spriteGeometry,
       specialLayers: () => (layers ||= json('specialBlockModels')),
       pixels: url => new Promise(resolve => loadPixels(url, resolve)),
-      texture: url => new Promise(resolve => loadTexture(url, resolve))
+      texture: url => new Promise((resolve, reject) => loadTexture(url, resolve, reject))
     }
   })
   return catalog
@@ -122,7 +125,10 @@ function getItemMesh (itemName, version, fallback, stack, context = {}) {
     const visual = createItemVisual(itemAssets())
     pivot.add(visual)
     group.item.size = 0.25
-    group.updateItem = (stack, ctx) => visual.updateItem(stack, ctx)
+    group.updateItem = (stack, ctx = {}) => {
+      const angle = (group.item.age + 0.5) / 20 + group.item.bobOffset
+      return visual.updateItem(stack, { ...ctx, heading: 180 - angle * 180 / Math.PI })
+    }
     group.ready = group.updateItem(stack || { name: itemName }, context)
     group.dispose = () => visual.dispose()
     return group

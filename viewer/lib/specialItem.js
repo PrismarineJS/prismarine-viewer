@@ -4,11 +4,25 @@ const { short } = require('./itemRules')
 
 const dye = { white: 0xf9fffe, orange: 0xf9801d, magenta: 0xc74ebd, light_blue: 0x3ab3da, yellow: 0xfed83d, lime: 0x80c71f, pink: 0xf38baa, gray: 0x474f52, light_gray: 0x9d9d97, cyan: 0x169c9c, purple: 0x8932b8, blue: 0x3c44aa, brown: 0x835432, green: 0x5e7c16, red: 0xb02e26, black: 0x1d1d21 }
 const heads = {
-  creeper: ['mob', 'creeper/creeper'], skeleton: ['mob', 'skeleton/skeleton'],
-  wither_skeleton: ['mob', 'skeleton/wither_skeleton'], zombie: ['humanoid', 'zombie/zombie'],
-  piglin: ['piglin', 'piglin/piglin'], dragon: ['dragon', 'enderdragon/dragon']
+  creeper: ['mob', 'creeper/creeper'],
+  skeleton: ['mob', 'skeleton/skeleton'],
+  wither_skeleton: ['mob', 'skeleton/wither_skeleton'],
+  zombie: ['humanoid', 'zombie/zombie'],
+  piglin: ['piglin', 'piglin/piglin'],
+  dragon: ['dragon', 'enderdragon/dragon']
 }
 const tex = name => 'textures/26.4/entity/' + name + '.png'
+
+function headSkin (components) {
+  const patch = short(components.skinBody)
+  if (patch && /^entity\/player\/(slim|wide)\/[a-z_]+$/.test(patch)) return patch.slice(7)
+  const words = components.profileId?.replace(/-/g, '').match(/^[a-f0-9]{32}$/i)
+  if (!words) return 'player/slim/steve'
+  const hash = words[0].match(/.{8}/g).reduce((n, word) => n ^ parseInt(word, 16), 0)
+  const index = ((hash % 18) + 18) % 18
+  const names = ['alex', 'ari', 'efe', 'kai', 'makena', 'noor', 'steve', 'sunny', 'zuri']
+  return 'player/' + (index < 9 ? 'slim/' : 'wide/') + names[index % 9]
+}
 
 async function specialItem (spec, c, assets, material) {
   const group = new THREE.Group()
@@ -65,9 +79,12 @@ async function specialItem (spec, c, assets, material) {
       add('skull_' + key, await mat(sheet))
       break
     }
-    case 'player_head':
-      add('skull_humanoid', await mat(c.skinUrl || 'player/wide/steve'))
+    case 'player_head': {
+      const fallback = headSkin(c)
+      const skin = c.skinUrl && !c.skinBody ? await mat(c.skinUrl).catch(() => mat(fallback)) : await mat(fallback)
+      add('skull_humanoid', skin)
       break
+    }
     case 'copper_golem_statue':
       add('statue_' + spec.pose, await mat(short(spec.texture).replace(/^textures\/entity\//, '').replace(/\.png$/, '')))
       break

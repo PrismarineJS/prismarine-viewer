@@ -175,7 +175,7 @@ class WorldView extends EventEmitter {
         wasUsing = using
         const name = modelName(held)
         const display = bot.settings?.mainHand === 'left' ? 'firstperson_lefthand' : 'firstperson_righthand'
-        const context = isNeedle(name) ? itemContext(bot, bot.entity) : {}
+        const context = isNeedle(name) ? { ...itemContext(bot, bot.entity), tick: ticks } : {}
         context.display = display
         context.using = using
         if (using) {
@@ -197,7 +197,9 @@ class WorldView extends EventEmitter {
         ticks++
         refresh()
         for (const entity of needles.values()) {
-          this.emitter.emit('entity', { id: entity.id, ...droppedItem(bot, entity) })
+          const item = droppedItem(bot, entity)
+          item.itemContext.tick = ticks
+          this.emitter.emit('entity', { id: entity.id, ...item })
         }
       }
       refresh()
