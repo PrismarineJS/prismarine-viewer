@@ -21,8 +21,11 @@ const read = name => JSON.parse(fs.readFileSync(path.join(data, name + '.json'))
 const pixels = new Map()
 const maps = new Map()
 const assets = {
-  definitions: read('item_definitions'), models: read('models'), specialLayers: () => read('specialBlockModels'),
-  cache: new Map(), spriteGeometry,
+  definitions: read('item_definitions'),
+  models: read('models'),
+  specialLayers: () => read('specialBlockModels'),
+  cache: new Map(),
+  spriteGeometry,
   pixels (url) {
     if (!pixels.has(url)) pixels.set(url, PNG.sync.read(fs.readFileSync(path.join(root, url))))
     return pixels.get(url)
@@ -37,10 +40,9 @@ const assets = {
     return maps.get(url)
   }
 }
-const visual = () => createItemVisual(Promise.resolve(assets))
 
-async function render (name, components = {}, ctx = {}) {
-  const mesh = visual()
+async function render (name, components = {}, ctx = {}, catalog = assets) {
+  const mesh = createItemVisual(Promise.resolve(catalog))
   await mesh.updateItem({ name, components }, { dimension: 'minecraft:overworld', ...ctx })
   mesh.updateMatrixWorld(true)
   const out = []
@@ -52,7 +54,8 @@ async function render (name, components = {}, ctx = {}) {
     assert.ok(positions.array.every(Number.isFinite))
     out.push({
       vertices: crypto.createHash('sha256').update(Buffer.from(positions.array.buffer, positions.array.byteOffset, positions.array.byteLength)).digest('hex'),
-      pose: part.matrixWorld.toArray(), maps: materials.map(m => [m.map.name, m.color.getHex()])
+      pose: part.matrixWorld.toArray(),
+      maps: materials.map(m => [m.map.name, m.color.getHex()])
     })
   })
   mesh.dispose()
@@ -98,9 +101,13 @@ test('every select, condition, range and composite family changes the rendered m
 
 test('the wire slot component patch selects the official model', async () => {
   const registry = require('minecraft-data')('26.4')
-  const slot = { itemCount: 1, itemId: registry.itemsByName.stone.id, components: [
-    { type: 'item_model', data: 'minecraft:light' }, { type: 'block_state', data: { properties: [{ name: 'level', value: '6' }] } }
-  ] }
+  const slot = {
+    itemCount: 1,
+    itemId: registry.itemsByName.stone.id,
+    components: [
+      { type: 'item_model', data: 'minecraft:light' }, { type: 'block_state', data: { properties: [{ name: 'level', value: '6' }] } }
+    ]
+  }
   const stack = describeStack(registry, slot)
   assert.equal(resolveItem(assets.definitions, stack)[0].rule.model, 'minecraft:item/light_06')
   const mesh = await render(stack.name, stack.components)
@@ -116,8 +123,12 @@ test('Mineflayer hand and entity metadata update the rendered meshes', async () 
   const registry = require('minecraft-data')('26.4')
   const pos = new Vec3(1, 64, 5)
   const bot = Object.assign(new EventEmitter(), {
-    version: '26.4', username: 'viewer', entities: {}, registry,
-    entity: { id: 1, position: pos, yaw: 0 }, settings: { mainHand: 'left' },
+    version: '26.4',
+    username: 'viewer',
+    entities: {},
+    registry,
+    entity: { id: 1, position: pos, yaw: 0 },
+    settings: { mainHand: 'left' },
     game: { dimension: 'overworld' }
   })
   const slot = { itemCount: 1, itemId: registry.itemsByName.light.id, components: [] }
@@ -157,7 +168,7 @@ test('session registries and dimension changes drive trim, banner and compass ta
   const registry = Object.create(require('minecraft-data')('26.4'))
   registry.serverRegistryEntries = {
     'minecraft:trim_material': [{ key: 'minecraft:quartz' }],
-    'minecraft:banner_pattern': [{ key: 'minecraft:creeper' }]
+    'minecraft:banner_pattern': [{ key: 'server:pattern', value: { type: 'compound', value: { asset_id: { type: 'string', value: 'minecraft:creeper' } } } }]
   }
   function stack (name, type, data) {
     return describeStack(registry, { itemId: registry.itemsByName[name].id, itemCount: 1, components: [{ type, data }] })
@@ -168,9 +179,30 @@ test('session registries and dimension changes drive trim, banner and compass ta
   assert.deepEqual(flag.components.banner_patterns, [{ pattern: 'creeper', color: 'red' }])
   const target = { x: 0, y: 64, z: -8 }
   const bot = { entity: { position: { x: 0, y: 64, z: 0 } }, game: { dimension: 'overworld', lastDeathLocation: { dimensionName: 'minecraft:the_end', location: target } }, spawnDimension: 'minecraft:the_end', spawnPoint: target }
-  const context = () => itemContext(bot, bot.entity)
+  const context = () => ({ ...itemContext(bot, bot.entity), randomAngle: 0 })
   const old = await render('recovery_compass', {}, context())
   bot.game.dimension = 'the_end'
   assert.notDeepEqual(await render('recovery_compass', {}, context()), old)
   assert.equal(context().spawn.dimension, bot.spawnDimension)
+})
+
+test('all 695 distinct model and special leaves build with their installed textures', async () => {
+  const rules = new Map()
+  function collect (node) {
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'minecraft:model' || node.type === 'minecraft:special') {
+      rules.set(JSON.stringify(node), node)
+    } else {
+      for (const child of Object.values(node)) collect(child)
+    }
+  }
+  for (const name of inventory) collect(assets.definitions[name].model)
+  assert.equal(rules.size, 695)
+  for (const model of rules.values()) {
+    await render('leaf', {}, {}, { ...assets, definitions: { leaf: { model } } })
+  }
+  assert.notDeepEqual(await render('player_head', { profileId: '00000000-0000-0000-0000-000000000001' }), await render('player_head'))
+  const poses = await Promise.all(['standing', 'sitting', 'running', 'star'].map(pose =>
+    render('copper_golem_statue', { block_state: { copper_golem_pose: pose } })))
+  assert.equal(new Set(poses.map(pose => JSON.stringify(pose))).size, 4)
 })

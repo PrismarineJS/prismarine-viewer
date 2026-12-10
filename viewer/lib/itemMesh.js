@@ -97,12 +97,19 @@ async function buildLeaf ({ rule, item, transforms }, ctx, assets) {
   const centered = new THREE.Group()
   centered.position.setScalar(-0.5)
   centered.add(mesh)
-  const display = model.display[ctx.display || 'ground'] || {}
+  const mode = ctx.display || 'ground'
+  const left = mode.endsWith('_lefthand')
+  const display = model.display[mode] || model.display[mode.replace('_lefthand', '_righthand')] || {}
   const root = new THREE.Group()
   root.name = id
   root.scale.fromArray(display.scale || [1, 1, 1])
   root.position.fromArray(display.translation || [0, 0, 0]).multiplyScalar(1 / 16)
   root.rotation.set(...(display.rotation || [0, 0, 0]).map(n => n * radians))
+  if (left) {
+    root.position.x *= -1
+    root.rotation.y *= -1
+    root.rotation.z *= -1
+  }
   root.add(centered)
   return root
 }
