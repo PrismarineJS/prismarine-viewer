@@ -86,8 +86,12 @@ class WorldRenderer {
     this.active = false
     for (const mesh of Object.values(this.sectionMeshs)) {
       this.scene.remove(mesh)
+      dispose3(mesh)
     }
     this.sectionMeshs = {}
+    this.loadedChunks = {}
+    this.sectionsOutstanding.clear()
+    this.renderUpdateEmitter.emit('update')
     for (const worker of this.workers) {
       worker.postMessage({ type: 'reset' })
     }

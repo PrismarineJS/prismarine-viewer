@@ -57,6 +57,9 @@ self.onmessage = ({ data }) => {
   } else if (data.type === 'reset') {
     world = null
     blocksStates = null
+    for (const key of Object.keys(dirtySections)) {
+      delete dirtySections[key]
+    }
   }
 }
 
@@ -73,9 +76,9 @@ setInterval(() => {
     x = parseInt(x, 10)
     y = parseInt(y, 10)
     z = parseInt(z, 10)
+    delete dirtySections[key]
     const chunk = world.getColumn(x, z)
     if (chunk && chunk.sections[(y - (chunk.minY ?? 0)) / 16]) {
-      delete dirtySections[key]
       const geometry = getSectionGeometry(x, y, z, world, blocksStates)
       const transferable = [geometry.positions.buffer, geometry.normals.buffer, geometry.colors.buffer, geometry.uvs.buffer, geometry.animations.buffer]
       postMessage({ type: 'geometry', key, geometry }, transferable)
