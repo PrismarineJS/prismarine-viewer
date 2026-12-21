@@ -15,11 +15,12 @@ jest.mock('../viewer/lib/utils', () => ({
 class FakeWorker {
   constructor () {
     this.messages = []
+    this.autoFinish = true
   }
 
   postMessage (data) {
     this.messages.push(data)
-    if (data.type === 'dirty') {
+    if (data.type === 'dirty' && this.autoFinish) {
       setImmediate(() => this.onmessage({ data: { type: 'sectionFinished', key: `${data.x},${data.y},${data.z}` } }))
     }
   }
@@ -107,5 +108,31 @@ describe('WorldRenderer with a delayed world bounds load', () => {
     const ys = worker.messages.filter(m => m.type === 'dirty' && m.x === 0 && m.z === 0).map(m => m.y)
     expect(Math.min(...ys)).toBe(-64)
     expect(Math.max(...ys)).toBe(304)
+  })
+
+  test('resetWorld disposes meshes, clears loadedChunks and resolves pending waitForChunksToRender', async () => {
+    worker.autoFinish = false
+    renderer.setVersion('1.18.2')
+    renderer.addColumn(0, 0, {})
+    mockBounds.pending[0](BOUNDS)
+    await flush()
+
+    worker.onmessage({ data: { type: 'geometry', key: '0,0,0', geometry: sectionGeometry(0, 0, 0) } })
+    const mesh = renderer.sectionMeshs['0,0,0']
+    const disposeSpy = jest.spyOn(mesh.geometry, 'dispose')
+    expect(renderer.sectionsOutstanding.size).toBeGreaterThan(0)
+
+    const wait = renderer.waitForChunksToRender()
+    renderer.resetWorld()
+    await wait
+
+    expect(disposeSpy).toHaveBeenCalledTimes(1)
+    expect(renderer.loadedChunks).toEqual({})
+    expect(renderer.sectionsOutstanding.size).toBe(0)
+
+    // A late in-flight geometry message from before reset must be ignored.
+    worker.onmessage({ data: { type: 'geometry', key: '0,0,0', geometry: sectionGeometry(0, 0, 0) } })
+    expect(renderer.sectionMeshs['0,0,0']).toBeUndefined()
+    expect(renderer.scene.children).toHaveLength(0)
   })
 })
