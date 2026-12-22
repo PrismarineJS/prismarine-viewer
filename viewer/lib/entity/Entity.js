@@ -90,19 +90,23 @@ function dot (a, b) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-function addCube (attr, boneId, bone, cube, texWidth = 64, texHeight = 64) {
+function addCube (attr, boneId, bone, cube, mirror, texWidth = 64, texHeight = 64) {
   const cubeRotation = new THREE.Euler(0, 0, 0)
   if (cube.rotation) {
     cubeRotation.x = -cube.rotation[0] * Math.PI / 180
     cubeRotation.y = -cube.rotation[1] * Math.PI / 180
     cubeRotation.z = -cube.rotation[2] * Math.PI / 180
   }
-  for (const { dir, corners, u0, v0, u1, v1 } of Object.values(elemFaces)) {
+  for (const [side, face] of Object.entries(elemFaces)) {
+    const { dir, corners } = face
     const ndx = Math.floor(attr.positions.length / 3)
+    // Reflect only the box UVs in local X. The east/west atlas rectangles trade places.
+    const uvFace = mirror && side === 'east' ? elemFaces.west : mirror && side === 'west' ? elemFaces.east : face
 
     for (const pos of corners) {
-      const u = (cube.uv[0] + dot(pos[3] ? u1 : u0, cube.size)) / texWidth
-      const v = (cube.uv[1] + dot(pos[4] ? v1 : v0, cube.size)) / texHeight
+      const uvCorner = mirror ? uvFace.corners.find(([x, y, z]) => x === 1 - pos[0] && y === pos[1] && z === pos[2]) : pos
+      const u = (cube.uv[0] + dot(uvCorner[3] ? uvFace.u1 : uvFace.u0, cube.size)) / texWidth
+      const v = (cube.uv[1] + dot(uvCorner[4] ? uvFace.v1 : uvFace.v0, cube.size)) / texHeight
 
       const inflate = cube.inflate ? cube.inflate : 0
       let vecPos = new THREE.Vector3(
@@ -220,7 +224,7 @@ function getMesh (texture, jsonModel, override) {
 
     if (jsonBone.cubes) {
       for (const cube of jsonBone.cubes) {
-        addCube(geoData, i, bone, cube, jsonModel.texturewidth, jsonModel.textureheight)
+        addCube(geoData, i, bone, cube, cube.mirror ?? jsonBone.mirror, jsonModel.texturewidth, jsonModel.textureheight)
       }
     }
     i++
