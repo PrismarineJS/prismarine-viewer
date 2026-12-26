@@ -1,9 +1,10 @@
 /* global THREE */
 
 const entities = require('./entities.json')
+const models264 = require('./modernModels')
 const { loadTexture } = globalThis.isElectron ? require('../utils.electron.js') : require('../utils')
 let createCanvas
-try { ({ createCanvas } = require('canvas')) } catch {}
+try { ({ createCanvas } = require('../canvas')) } catch {}
 
 const elemFaces = {
   up: {
@@ -279,12 +280,16 @@ function getMesh (texture, jsonModel, override) {
 
 class Entity {
   constructor (version, type, scene, textures = {}) {
-    const e = entities[type]
-    if (!e) throw new Error(`Unknown entity ${type}`)
+    const mapping = version === '26.4' ? models264[type] : undefined
+    const e = entities[mapping?.model || type]
+    const geometry = mapping?.geometry || models264[mapping?.model]?.geometry || e?.geometry
+    if (!geometry) throw new Error(`Unknown entity ${type}`)
 
     this.mesh = new THREE.Object3D()
-    for (const [name, jsonModel] of Object.entries(e.geometry)) {
-      const texture = e.textures[name]
+    for (const [name, jsonModel] of Object.entries(geometry)) {
+      const texture = version === '26.4' && type === 'cushion' && /^[a-z_]+$/.test(textures.cushion || '')
+        ? 'textures/entity/cushion/' + textures.cushion + '_cushion'
+        : mapping?.textures?.[name] || e?.textures[name]
       if (!texture && !textures[name]) continue
       // console.log(JSON.stringify(jsonModel, null, 2))
       const mesh = getMesh(texture && texture.replace('textures', 'textures/' + version) + '.png', jsonModel, textures[name])
@@ -292,6 +297,7 @@ class Entity {
       skeletonHelper.material.linewidth = 2
       scene.add( skeletonHelper ) */
       this.mesh.add(mesh)
+      if (version === '26.4' && type === 'giant') this.mesh.scale.setScalar(6)
     }
   }
 }

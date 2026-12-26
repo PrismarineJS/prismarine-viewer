@@ -1,0 +1,752 @@
+{
+  "acacia_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/acacia"
+    }
+  },
+  "acacia_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/acacia"
+    }
+  },
+  "armor_stand": {
+    "textures": {
+      "default": "textures/entity/armorstand/armorstand"
+    }
+  },
+  "arrow": {
+    "textures": {
+      "default": "textures/entity/projectiles/arrow"
+    }
+  },
+  "bat": {
+    "textures": {
+      "default": "textures/entity/bat/bat"
+    }
+  },
+  "birch_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/birch"
+    }
+  },
+  "birch_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/birch"
+    }
+  },
+  "blaze": {
+    "textures": {
+      "default": "textures/entity/blaze/blaze"
+    }
+  },
+  "bogged": {
+    "model": "skeleton",
+    "textures": {
+      "default": "textures/entity/skeleton/bogged"
+    }
+  },
+  "cat": {
+    "textures": {
+      "default": "textures/entity/cat/cat_tabby"
+    }
+  },
+  "cherry_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/cherry"
+    }
+  },
+  "cherry_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/cherry"
+    }
+  },
+  "chest_boat": {
+    "geometry": {
+      "default": {
+        "bones": [
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -14,
+                  10,
+                  0
+                ],
+                "size": [
+                  28,
+                  16,
+                  3
+                ],
+                "uv": [
+                  0,
+                  0
+                ]
+              }
+            ],
+            "mirror": true,
+            "name": "bottom",
+            "pivot": [
+              0,
+              18,
+              0
+            ],
+            "rotation": [
+              90,
+              0,
+              0
+            ]
+          },
+          {
+            "cubes": [
+              {
+                "origin": [
+                  7,
+                  21,
+                  -1
+                ],
+                "size": [
+                  16,
+                  6,
+                  2
+                ],
+                "uv": [
+                  0,
+                  27
+                ]
+              }
+            ],
+            "mirror": true,
+            "name": "front",
+            "pivot": [
+              15,
+              24,
+              0
+            ],
+            "rotation": [
+              0,
+              90,
+              0
+            ]
+          },
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -24,
+                  21,
+                  -1
+                ],
+                "size": [
+                  18,
+                  6,
+                  2
+                ],
+                "uv": [
+                  0,
+                  19
+                ]
+              }
+            ],
+            "mirror": true,
+            "name": "back",
+            "pivot": [
+              -15,
+              24,
+              0
+            ],
+            "rotation": [
+              0,
+              -90,
+              0
+            ]
+          },
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -14,
+                  21,
+                  -10
+                ],
+                "size": [
+                  28,
+                  6,
+                  2
+                ],
+                "uv": [
+                  0,
+                  35
+                ]
+              }
+            ],
+            "mirror": true,
+            "name": "right",
+            "pivot": [
+              0,
+              24,
+              -9
+            ],
+            "rotation": [
+              0,
+              -180,
+              0
+            ]
+          },
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -14,
+                  21,
+                  8
+                ],
+                "size": [
+                  28,
+                  6,
+                  2
+                ],
+                "uv": [
+                  0,
+                  43
+                ]
+              }
+            ],
+            "mirror": true,
+            "name": "left",
+            "pivot": [
+              0,
+              24,
+              9
+            ]
+          },
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -8,
+                  20,
+                  -6
+                ],
+                "size": [
+                  12,
+                  8,
+                  12
+                ],
+                "uv": [
+                  0,
+                  76
+                ]
+              }
+            ],
+            "name": "chest_bottom"
+          },
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -8,
+                  28,
+                  -6
+                ],
+                "size": [
+                  12,
+                  4,
+                  12
+                ],
+                "uv": [
+                  0,
+                  59
+                ]
+              }
+            ],
+            "name": "chest_lid"
+          },
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -3,
+                  26,
+                  -7
+                ],
+                "size": [
+                  2,
+                  4,
+                  1
+                ],
+                "uv": [
+                  0,
+                  59
+                ]
+              }
+            ],
+            "name": "chest_lock"
+          }
+        ],
+        "textureheight": 128,
+        "texturewidth": 128
+      }
+    }
+  },
+  "chest_minecart": {
+    "textures": {
+      "default": "textures/entity/minecart/minecart"
+    }
+  },
+  "chicken": {
+    "textures": {
+      "default": "textures/entity/chicken/chicken_temperate"
+    }
+  },
+  "command_block_minecart": {
+    "textures": {
+      "default": "textures/entity/minecart/minecart"
+    }
+  },
+  "cow": {
+    "textures": {
+      "default": "textures/entity/cow/cow_temperate"
+    }
+  },
+  "cushion": {
+    "geometry": {
+      "default": {
+        "bones": [
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -8,
+                  0,
+                  -8
+                ],
+                "size": [
+                  16,
+                  4,
+                  16
+                ],
+                "uv": [
+                  0,
+                  0
+                ]
+              }
+            ],
+            "name": "cushion"
+          }
+        ],
+        "textureheight": 64,
+        "texturewidth": 64
+      }
+    },
+    "textures": {
+      "default": "textures/entity/cushion/white_cushion"
+    }
+  },
+  "dark_oak_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/dark_oak"
+    }
+  },
+  "dark_oak_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/dark_oak"
+    }
+  },
+  "dolphin": {
+    "textures": {
+      "default": "textures/entity/dolphin/dolphin"
+    }
+  },
+  "donkey": {
+    "textures": {
+      "default": "textures/entity/horse/donkey"
+    }
+  },
+  "elder_guardian": {
+    "textures": {
+      "default": "textures/entity/guardian/guardian_elder"
+    }
+  },
+  "endermite": {
+    "textures": {
+      "default": "textures/entity/endermite/endermite"
+    }
+  },
+  "experience_orb": {
+    "textures": {
+      "default": "textures/entity/experience/experience_orb"
+    }
+  },
+  "firework_rocket": {
+    "textures": {
+      "default": "textures/items/firework_rocket"
+    }
+  },
+  "fishing_bobber": {
+    "textures": {
+      "default": "textures/entity/fishing/fishing_hook"
+    }
+  },
+  "fox": {
+    "textures": {
+      "default": "textures/entity/fox/fox"
+    }
+  },
+  "giant": {
+    "model": "zombie",
+    "textures": {
+      "default": "textures/entity/zombie/zombie"
+    }
+  },
+  "glow_squid": {
+    "model": "squid",
+    "textures": {
+      "default": "textures/entity/squid/glow_squid"
+    }
+  },
+  "guardian": {
+    "textures": {
+      "default": "textures/entity/guardian/guardian"
+    }
+  },
+  "hopper_minecart": {
+    "textures": {
+      "default": "textures/entity/minecart/minecart"
+    }
+  },
+  "horse": {
+    "textures": {
+      "default": "textures/entity/horse/horse_white"
+    }
+  },
+  "ice_ball": {
+    "model": "snowball",
+    "textures": {
+      "default": "textures/items/ice_ball"
+    }
+  },
+  "illusioner": {
+    "model": "evoker",
+    "textures": {
+      "default": "textures/entity/illager/illusioner"
+    }
+  },
+  "jungle_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/jungle"
+    }
+  },
+  "jungle_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/jungle"
+    }
+  },
+  "leash_knot": {
+    "textures": {
+      "default": "textures/entity/lead_knot/lead_knot"
+    }
+  },
+  "lingering_potion": {
+    "model": "potion",
+    "textures": {
+      "default": "textures/items/lingering_potion"
+    }
+  },
+  "llama": {
+    "textures": {
+      "default": "textures/entity/llama/llama_creamy"
+    }
+  },
+  "llama_spit": {
+    "textures": {
+      "default": "textures/entity/llama/llama_spit"
+    }
+  },
+  "mangrove_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/mangrove"
+    }
+  },
+  "mangrove_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/mangrove"
+    }
+  },
+  "mannequin": {
+    "model": "player",
+    "textures": {
+      "default": "textures/entity/player/wide/steve"
+    }
+  },
+  "minecart": {
+    "textures": {
+      "default": "textures/entity/minecart/minecart"
+    }
+  },
+  "mooshroom": {
+    "textures": {
+      "default": "textures/entity/cow/mooshroom_red"
+    }
+  },
+  "mule": {
+    "textures": {
+      "default": "textures/entity/horse/mule"
+    }
+  },
+  "oak_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/oak"
+    }
+  },
+  "oak_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/oak"
+    }
+  },
+  "ocelot": {
+    "textures": {
+      "default": "textures/entity/cat/ocelot"
+    }
+  },
+  "pale_oak_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/pale_oak"
+    }
+  },
+  "pale_oak_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/pale_oak"
+    }
+  },
+  "parched": {
+    "model": "skeleton",
+    "textures": {
+      "default": "textures/entity/skeleton/parched"
+    }
+  },
+  "parrot": {
+    "textures": {
+      "default": "textures/entity/parrot/parrot_red_blue"
+    }
+  },
+  "phantom": {
+    "textures": {
+      "default": "textures/entity/phantom/phantom"
+    }
+  },
+  "pig": {
+    "textures": {
+      "default": "textures/entity/pig/pig_temperate"
+    }
+  },
+  "player": {
+    "textures": {
+      "default": "textures/entity/player/wide/steve"
+    }
+  },
+  "player_slim": {
+    "textures": {
+      "default": "textures/entity/player/slim/alex"
+    }
+  },
+  "poplar_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/poplar"
+    }
+  },
+  "poplar_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/poplar"
+    }
+  },
+  "potion": {
+    "textures": {
+      "default": "textures/items/splash_potion"
+    }
+  },
+  "rabbit": {
+    "textures": {
+      "default": "textures/entity/rabbit/rabbit_brown"
+    }
+  },
+  "sheep": {
+    "textures": {
+      "default": "textures/entity/sheep/sheep_wool"
+    }
+  },
+  "shulker": {
+    "textures": {
+      "default": "textures/entity/shulker/shulker"
+    }
+  },
+  "silverfish": {
+    "textures": {
+      "default": "textures/entity/silverfish/silverfish"
+    }
+  },
+  "skeleton_horse": {
+    "textures": {
+      "default": "textures/entity/horse/horse_skeleton"
+    }
+  },
+  "snow_golem": {
+    "textures": {
+      "default": "textures/entity/snow_golem/snow_golem"
+    }
+  },
+  "spectral_arrow": {
+    "model": "arrow",
+    "textures": {
+      "default": "textures/entity/projectiles/arrow_spectral"
+    }
+  },
+  "splash_potion": {
+    "model": "potion",
+    "textures": {
+      "default": "textures/items/splash_potion"
+    }
+  },
+  "spruce_boat": {
+    "model": "boat",
+    "textures": {
+      "default": "textures/entity/boat/spruce"
+    }
+  },
+  "spruce_chest_boat": {
+    "model": "chest_boat",
+    "textures": {
+      "default": "textures/entity/chest_boat/spruce"
+    }
+  },
+  "squid": {
+    "textures": {
+      "default": "textures/entity/squid/squid"
+    }
+  },
+  "sulfur_cube": {
+    "geometry": {
+      "inner": {
+        "bones": [
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -8,
+                  1,
+                  -8
+                ],
+                "size": [
+                  16,
+                  16,
+                  16
+                ],
+                "uv": [
+                  0,
+                  36
+                ]
+              }
+            ],
+            "name": "inner"
+          }
+        ],
+        "textureheight": 128,
+        "texturewidth": 128
+      },
+      "outer": {
+        "bones": [
+          {
+            "cubes": [
+              {
+                "origin": [
+                  -9,
+                  0,
+                  -9
+                ],
+                "size": [
+                  18,
+                  18,
+                  18
+                ],
+                "uv": [
+                  0,
+                  0
+                ]
+              }
+            ],
+            "name": "outer"
+          }
+        ],
+        "textureheight": 128,
+        "texturewidth": 128
+      }
+    },
+    "textures": {
+      "inner": "textures/entity/sulfur_cube/sulfur_cube_inner",
+      "outer": "textures/entity/sulfur_cube/sulfur_cube_outer"
+    }
+  },
+  "tnt_minecart": {
+    "textures": {
+      "default": "textures/entity/minecart/minecart"
+    }
+  },
+  "trader_llama": {
+    "model": "llama",
+    "textures": {
+      "default": "textures/entity/llama/llama_creamy"
+    }
+  },
+  "trident": {
+    "textures": {
+      "default": "textures/entity/trident/trident"
+    }
+  },
+  "turtle": {
+    "textures": {
+      "default": "textures/entity/turtle/turtle"
+    }
+  },
+  "villager": {
+    "textures": {
+      "default": "textures/entity/villager/villager"
+    }
+  },
+  "wandering_trader": {
+    "textures": {
+      "default": "textures/entity/wandering_trader/wandering_trader"
+    }
+  },
+  "witch": {
+    "textures": {
+      "default": "textures/entity/witch/witch"
+    }
+  },
+  "zombie_horse": {
+    "textures": {
+      "default": "textures/entity/horse/horse_zombie"
+    }
+  },
+  "zombie_villager": {
+    "textures": {
+      "default": "textures/entity/zombie_villager/zombie_villager"
+    }
+  }
+}

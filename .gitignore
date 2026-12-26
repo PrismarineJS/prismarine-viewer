@@ -13,3 +13,5 @@ examples/standalone/public/textures/
 examples/standalone/public/blocksStates/
 *.DS_Store
 test/server_*
+public/.assets-*/
+public/26.4-files.json

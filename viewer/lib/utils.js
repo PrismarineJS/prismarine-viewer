@@ -12,9 +12,9 @@ const path = require('path')
 
 const textureCache = {}
 // todo not ideal, export different functions for browser and node
-function loadTexture (texture, cb) {
+function loadTexture (texture, cb, onError = () => {}) {
   if (process.platform === 'browser') {
-    return require('./utils.web').loadTexture(texture, cb)
+    return require('./utils.web').loadTexture(texture, cb, onError)
   }
 
   if (textureCache[texture]) {
@@ -25,7 +25,7 @@ function loadTexture (texture, cb) {
     loadImage(src).then(image => {
       textureCache[texture] = new THREE.CanvasTexture(image)
       cb(textureCache[texture])
-    }).catch(() => {})
+    }).catch(onError)
   }
 }
 

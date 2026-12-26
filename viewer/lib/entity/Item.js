@@ -1,6 +1,27 @@
 const THREE = require('three')
 const { loadTexture, loadPixels, loadJSON } = globalThis.isElectron ? require('../utils.electron.js') : require('../utils')
 
+const { supportsItem } = require('../itemStack')
+const { createItemVisual } = require('../itemMesh')
+
+let catalog
+function itemAssets () {
+  const json = name => new Promise(resolve => loadJSON('textures/26.4/' + name + '.json', resolve))
+  catalog ||= Promise.all([json('item_definitions'), json('models')]).then(([definitions, models]) => {
+    let layers
+    return {
+      definitions,
+      models,
+      cache: new Map(),
+      spriteGeometry,
+      specialLayers: () => (layers ||= json('specialBlockModels')),
+      pixels: url => new Promise(resolve => loadPixels(url, resolve)),
+      texture: url => new Promise((resolve, reject) => loadTexture(url, resolve, reject))
+    }
+  })
+  return catalog
+}
+
 // Ground display of the two item model parents: item/generated is the sprite at half scale extruded one
 // pixel deep, block/block is the block at quarter scale.
 const FLAT_SCALE = 0.5
@@ -79,7 +100,7 @@ function spriteGeometry (pixels, size, depth) {
  * have loaded; an item the index has no usable texture for gets `fallback()` instead. Disposing the group
  * frees what it created and drops any load still in flight.
  */
-function getItemMesh (itemName, version, fallback) {
+function getItemMesh (itemName, version, fallback, stack, context = {}) {
   const group = new THREE.Object3D()
   const pivot = new THREE.Object3D()
   group.add(pivot)
@@ -98,6 +119,19 @@ function getItemMesh (itemName, version, fallback) {
   const attach = (parent, mesh) => {
     owned.push(mesh)
     parent.add(mesh)
+  }
+
+  if (version === '26.4' && supportsItem(stack || { name: itemName })) {
+    const visual = createItemVisual(itemAssets())
+    pivot.add(visual)
+    group.item.size = 0.25
+    group.updateItem = (stack, ctx = {}) => {
+      const angle = (group.item.age + 0.5) / 20 + group.item.bobOffset
+      return visual.updateItem(stack, { ...ctx, heading: 180 - angle * 180 / Math.PI })
+    }
+    group.ready = group.updateItem(stack || { name: itemName }, context)
+    group.dispose = () => visual.dispose()
+    return group
   }
 
   itemTextures(version).then(byName => {
@@ -131,4 +165,4 @@ function animateItem (mesh, ticks) {
   item.pivot.rotation.y = item.age / 20 + item.bobOffset
 }
 
-module.exports = { getItemMesh, animateItem }
+module.exports = { getItemMesh, animateItem, spriteGeometry, itemAssets }

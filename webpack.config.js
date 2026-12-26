@@ -18,7 +18,7 @@ const indexConfig = {
   },
   resolve: {
     fallback: {
-      zlib: false
+      zlib: false, canvas: false
     }
   },
   module: {
@@ -68,7 +68,7 @@ const workerConfig = {
   },
   resolve: {
     fallback: {
-      zlib: false
+      zlib: false, canvas: false
     }
   },
   plugins: [
@@ -84,7 +84,7 @@ const workerConfig = {
     function (req, cb) {
       if (req.context.includes('minecraft-data') && req.request.endsWith('.json')) {
         const fileName = req.request.split('/').pop().replace('.json', '')
-        if (!allowedWorkerFiles.includes(fileName)) {
+        if (!allowedWorkerFiles.includes(fileName) || (req.request.includes('/bedrock/') && !req.request.includes('/common/'))) {
           cb(null, [])
           return
         }

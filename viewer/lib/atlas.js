@@ -1,5 +1,5 @@
 const fs = require('fs')
-const { Canvas, Image } = require('canvas')
+const { PNG } = require('pngjs')
 const path = require('path')
 
 function nextPowerOfTwo (n) {
@@ -13,18 +13,8 @@ function nextPowerOfTwo (n) {
   return n + 1
 }
 
-function readTexture (basePath, name) {
-  if (name === 'missing_texture.png') {
-    // grab ./missing_texture.png
-    basePath = __dirname
-  }
-  return fs.readFileSync(path.join(basePath, name), 'base64')
-}
-
 function loadImage (basePath, name) {
-  const img = new Image()
-  img.src = 'data:image/png;base64,' + readTexture(basePath, name)
-  return img
+  return PNG.sync.read(fs.readFileSync(path.join(name === 'missing_texture.png' ? __dirname : basePath, name)))
 }
 
 // An animated texture is a vertical strip of square frames described by a
@@ -91,8 +81,7 @@ function makeTextureAtlas (mcAssets) {
   }
   const height = nextPowerOfTwo(packedHeight)
 
-  const canvas = new Canvas(width, height, 'png')
-  const g = canvas.getContext('2d')
+  const image = new PNG({ width, height })
 
   const texturesIndex = {}
 
@@ -105,12 +94,11 @@ function makeTextureAtlas (mcAssets) {
       texturesIndex[tile.name].framestep = framestep
     }
     tile.frames.forEach((frame, i) => {
-      g.drawImage(tile.img, 0, frame * tile.frameHeight, tile.w, tile.frameHeight,
-        tile.x, tile.y + i * tile.frameHeight, tile.w, tile.frameHeight)
+      PNG.bitblt(tile.img, image, 0, frame * tile.frameHeight, tile.w, tile.frameHeight, tile.x, tile.y + i * tile.frameHeight)
     })
   }
 
-  return { image: canvas.toBuffer(), canvas, json: { width, height, textures: texturesIndex } }
+  return { image: PNG.sync.write(image), json: { width, height, textures: texturesIndex } }
 }
 
 module.exports = {
