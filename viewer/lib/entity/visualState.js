@@ -1,13 +1,14 @@
 const { simplify } = require('../special/tag')
 const { describeStack, itemContext } = require('../itemStack')
 const { specials: names } = require('./specialCatalog')
+const { getVersion } = require('../version')
 
 const spawnData = new WeakMap()
 const observed = new WeakMap()
 
 // Mineflayer exposes spawn position and type, but discards the falling block's state ID.
 function observeSpawnData (bot) {
-  if (bot.version !== '26.4' || !bot._client) return () => {}
+  if (getVersion(bot.version) !== '26.4' || !bot._client) return () => {}
   let record = observed.get(bot)
   if (!record) {
     const capture = packet => {
@@ -43,7 +44,7 @@ function blockInfo (registry, state) {
 }
 
 function entityVisual (bot, e) {
-  if (bot.version !== '26.4' || !names.has(e.name)) return {}
+  if (getVersion(bot.version) !== '26.4' || !names.has(e.name)) return {}
   const registry = bot.registry
   const keys = registry.entitiesByName[e.name].metadataKeys
   const value = name => e.metadata?.[keys.indexOf(name)]

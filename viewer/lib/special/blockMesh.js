@@ -99,11 +99,13 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
       head.rotation.y = yaw[props.facing] + pi
     } else head.rotation.y = Number(props.rotation) * pi / 8
     if (type === 'dragon') updates.push(t => { head.getObjectByName('jaw').rotation.x = (Math.sin((props.powered ? t : 0) * pi * 0.2) + 1) * 0.2 })
-    if (type === 'piglin') updates.push(t => {
-      const phase = props.powered ? t : 0
-      head.getObjectByName('left_ear').rotation.z = -(Math.cos(phase * pi * 0.2 * 1.2) + 2.5) * 0.2
-      head.getObjectByName('right_ear').rotation.z = (Math.cos(phase * pi * 0.2) + 2.5) * 0.2
-    })
+    if (type === 'piglin') {
+      updates.push(t => {
+        const phase = props.powered ? t : 0
+        head.getObjectByName('left_ear').rotation.z = -(Math.cos(phase * pi * 0.2 * 1.2) + 2.5) * 0.2
+        head.getObjectByName('right_ear').rotation.z = (Math.cos(phase * pi * 0.2) + 2.5) * 0.2
+      })
+    }
   } else if (kind === 'decorated_pot') {
     model.rotation.y = pi - yaw[props.facing]
     const base = layer('pot_base', material('entity/decorated_pot/decorated_pot_base'))
@@ -160,10 +162,12 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
   } else if (kind === 'end_portal' || kind === 'end_gateway') {
     const gateway = kind === 'end_gateway'
     const uniforms = { Sampler0: { value: null }, Sampler1: { value: null }, GameTime: { value: 0 } }
-    for (const [i, path] of ['environment/end_sky', 'entity/end_portal/end_portal'].entries()) texture(path, tex => {
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping
-      uniforms['Sampler' + i].value = tex
-    }, true)
+    for (const [i, path] of ['environment/end_sky', 'entity/end_portal/end_portal'].entries()) {
+      texture(path, tex => {
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+        uniforms['Sampler' + i].value = tex
+      }, true)
+    }
     const mat = new THREE.ShaderMaterial({ ...portal, defines: { PORTAL_LAYERS: gateway ? 16 : 15 }, uniforms })
     materials.add(mat)
     const geo = new THREE.BoxGeometry(1, gateway ? 1 : 0.375, 1)
@@ -209,7 +213,6 @@ function makeBlockMesh (entry, layers, portal, terrain, loadTexture, start = per
         }
         beam.visible = fraction > 0 && fraction < 1
         beam.scale.y = Math.max(0, Math.sin(pi * fraction)) * 2 * (spawning ? 320 : 50)
-
       })
     }
   } else if (kind === 'moving_piston') {

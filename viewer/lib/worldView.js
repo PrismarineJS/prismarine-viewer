@@ -3,6 +3,7 @@ const { spiral, ViewRect, chunkPos } = require('./simpleUtils')
 const { Vec3 } = require('vec3')
 const EventEmitter = require('events')
 const { describeStack, supportsItem, itemContext } = require('./itemStack')
+const { getVersion } = require('./version')
 
 // Skin and cape texture URLs of a player entity (textures.minecraft.net on
 // online-mode servers); nothing for other entities or players without skin data
@@ -44,7 +45,7 @@ function droppedItem (bot, entity) {
     if (!slot || slot.present === false || slot.itemCount === 0) continue
     const itemName = bot.registry.items[slot.itemId ?? slot.blockId]?.name
     if (!itemName) continue
-    if (bot.version !== '26.4') return { itemName }
+    if (getVersion(bot.version) !== '26.4') return { itemName }
     const itemStack = describeStack(bot.registry, slot)
     return { itemName, itemStack, itemContext: isNeedle(modelName(itemStack)) ? itemContext(bot, entity) : {} }
   }
@@ -94,14 +95,14 @@ class WorldView extends EventEmitter {
     }
     const trackedItem = entity => {
       const item = droppedItem(bot, entity)
-      if (bot.version === '26.4') {
+      if (getVersion(bot.version) === '26.4') {
         if (entity.name === 'fishing_bobber' && entity.objectData === bot.entity.id) bobbers.add(entity.id)
         if (isNeedle(modelName(item.itemStack))) needles.set(entity.id, entity)
         else needles.delete(entity.id)
       }
       return item
     }
-    if (bot.version === '26.4' && bot._client) {
+    if (getVersion(bot.version) === '26.4' && bot._client) {
       const stopObserving = observeSpawnData(bot)
       const onSpawn = packet => {
         const e = bot.entities[packet.entityId]
@@ -159,7 +160,7 @@ class WorldView extends EventEmitter {
         worldView.setWorld(bot.world)
       },
       blockEntityData: function (block) {
-        if (bot.version !== '26.4' || !block) return
+        if (getVersion(bot.version) !== '26.4' || !block) return
         const pos = block.position
         const origin = new Vec3(pos.x & ~15, 0, pos.z & ~15)
         if (worldView.loadedChunks[origin.x + ',' + origin.z]) worldView.loadChunk(origin)
@@ -170,7 +171,7 @@ class WorldView extends EventEmitter {
       }
     }
 
-    if (bot.version === '26.4') {
+    if (getVersion(bot.version) === '26.4') {
       const hands = this.listeners[bot.username]
       let lastHeld
       let heldSince
@@ -220,7 +221,7 @@ class WorldView extends EventEmitter {
       bot.on(evt, listener)
     }
 
-    if (bot.version === '26.4' && bot._client) {
+    if (getVersion(bot.version) === '26.4' && bot._client) {
       const listener = packet => {
         const name = bot.registry.blocks[packet.blockId]?.name
         if (packet.byte1 === 1 && (name === 'decorated_pot' || name === 'end_gateway')) {

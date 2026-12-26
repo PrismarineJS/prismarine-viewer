@@ -33,7 +33,7 @@ function blockMesh (info, states) {
   const pos = new Vec3(0, 0, 0)
   const block = { name: info.name, type: 1, position: pos, biome: { name: 'plains' }, getProperties: () => info.properties || {} }
   const air = { name: 'air', type: 0, transparent: true, biome: block.biome, getProperties: () => ({}) }
-  const world = { version: '26.4', minY: -64, getBlock: p => p.equals(pos) ? block : { ...air, position: p } }
+  const world = { assetsVersion: '26.4', minY: -64, getBlock: p => p.equals(pos) ? block : { ...air, position: p } }
   const data = getSectionGeometry(0, 0, 0, world, states, 1)
   const geometry = new THREE.BufferGeometry()
   for (const [attr, key, size] of [['position', 'positions', 3], ['normal', 'normals', 3], ['color', 'colors', 3], ['uv', 'uvs', 2]]) {

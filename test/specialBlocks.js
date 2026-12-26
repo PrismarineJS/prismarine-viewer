@@ -100,10 +100,14 @@ assert.equal(beam.visible, false)
 gateway.dispose()
 const center = new Vec3(8, 8, 8)
 const waterChunk = new world.Chunk()
-for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) for (let z = -2; z <= 2; z++) {
-  const radius = Math.max(Math.abs(x), Math.abs(y), Math.abs(z))
-  const name = radius === 0 ? 'conduit' : radius === 1 ? 'water' : (!x || !y || !z) ? 'prismarine' : 'air'
-  waterChunk.setBlockStateId(center.offset(x, y, z), name === 'conduit' ? Block.fromProperties(name, { waterlogged: true }, 0).stateId : data.blocksByName[name].defaultState)
+for (let x = -2; x <= 2; x++) {
+  for (let y = -2; y <= 2; y++) {
+    for (let z = -2; z <= 2; z++) {
+      const radius = Math.max(Math.abs(x), Math.abs(y), Math.abs(z))
+      const name = radius === 0 ? 'conduit' : radius === 1 ? 'water' : (!x || !y || !z) ? 'prismarine' : 'air'
+      waterChunk.setBlockStateId(center.offset(x, y, z), name === 'conduit' ? Block.fromProperties(name, { waterlogged: true }, 0).stateId : data.blocksByName[name].defaultState)
+    }
+  }
 }
 world.addColumn(0, 0, waterChunk.toJson())
 const active = getSectionGeometry(0, 0, 0, world, states).specialBlocks[0]

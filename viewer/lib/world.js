@@ -1,5 +1,6 @@
 const Chunks = require('prismarine-chunk')
 const mcData = require('minecraft-data')
+const { getVersion } = require('./version')
 
 function columnKey (x, z) {
   return `${x},${z}`
@@ -21,6 +22,7 @@ function isCube (shapes) {
 class World {
   constructor (version) {
     this.version = version
+    this.assetsVersion = getVersion(version)
     this.Chunk = Chunks(version)
     this.columns = {}
     this.blockCache = {}

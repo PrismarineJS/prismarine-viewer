@@ -139,7 +139,7 @@ function renderLiquid (world, cursor, texture, type, biome, water, attr) {
       let m = 1 // Fake lighting to improve lisibility
       if (Math.abs(dir[0]) > 0) m = 0.6
       else if (Math.abs(dir[2]) > 0) m = 0.8
-      tint = (world.version === '26.4' ? tints264 : legacyTints).water[biome]
+      tint = (world.assetsVersion === '26.4' ? tints264 : legacyTints).water[biome]
       tint = [tint[0] * m, tint[1] * m, tint[2] * m]
     }
 
@@ -232,7 +232,7 @@ function buildRotationMatrix (axis, degree) {
 }
 
 function renderElement (world, cursor, element, doAO, attr, globalMatrix, globalShift, block, biome) {
-  const tints = world.version === '26.4' ? tints264 : legacyTints
+  const tints = world.assetsVersion === '26.4' ? tints264 : legacyTints
   const cullIfIdentical = block.name.indexOf('glass') >= 0
 
   for (const face in element.faces) {
